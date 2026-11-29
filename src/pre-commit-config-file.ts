@@ -6,6 +6,7 @@ import type { IConstruct } from "constructs";
 import type { FileBaseOptions, IResolver } from "projen";
 import type { OpenapiOptions } from "./base-project";
 import type { ExistingRev } from "./pre-commit";
+import type { MirrorEngine } from "./stack";
 
 export interface PreCommitConfigFileOptions extends FileBaseOptions {
   readonly stack: Stack[];
@@ -46,6 +47,12 @@ export interface PreCommitConfigFileOptions extends FileBaseOptions {
    * Options for `Stack.OPENAPI`'s hooks.
    */
   readonly openapi?: OpenapiOptions;
+
+  /**
+   * `Stack.MIRROR`'s engine, which decides whether `.pre-commit-hooks.yaml` is
+   * generated.
+   */
+  readonly mirrorEngine?: MirrorEngine;
 }
 
 /**
@@ -59,6 +66,7 @@ export class PreCommitConfigFile extends FileBase {
   private readonly exclude: string[];
   private readonly shellcheckVersion: string | undefined;
   private readonly openapi: OpenapiOptions | undefined;
+  private readonly mirrorEngine: MirrorEngine | undefined;
 
   /**
    * Non-local repo URLs that are not in `existingRevs`. The caller runs
@@ -75,6 +83,7 @@ export class PreCommitConfigFile extends FileBase {
     this.exclude = options.exclude ?? [];
     this.shellcheckVersion = options.shellcheckVersion;
     this.openapi = options.openapi;
+    this.mirrorEngine = options.mirrorEngine;
     this.newRepoUrls = newRepoUrls(this.stack, this.existingRevs, this.openapi);
   }
 
@@ -94,7 +103,15 @@ export class PreCommitConfigFile extends FileBase {
       `# ${BANNER}`,
       "",
       ...ciLines,
-      renderPreCommitConfig(this.stack, this.pythonMinVersion, this.existingRevs, this.exclude, this.shellcheckVersion, this.openapi),
+      renderPreCommitConfig(
+        this.stack,
+        this.pythonMinVersion,
+        this.existingRevs,
+        this.exclude,
+        this.shellcheckVersion,
+        this.openapi,
+        this.mirrorEngine,
+      ),
     ].join("\n");
   }
 }

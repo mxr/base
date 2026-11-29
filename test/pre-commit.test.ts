@@ -2,7 +2,7 @@ import { Project, Testing } from "projen";
 import { BANNER } from "../src/banner";
 import { buildPreCommitRepos, mergeRepos, newRepoUrls, readExistingRevs, renderPreCommitConfig } from "../src/pre-commit";
 import { PreCommitConfigFile } from "../src/pre-commit-config-file";
-import { Stack } from "../src/stack";
+import { MirrorEngine, Stack } from "../src/stack";
 
 describe("readExistingRevs", () => {
   it("maps repo url to rev, skipping local and revless entries", () => {
@@ -139,10 +139,13 @@ describe("buildPreCommitRepos", () => {
   });
 
   it.each([
-    { name: "mirror", stack: [Stack.MIRROR], exclude: "^(\\.pre-commit-hooks\\.yaml)$" },
-    { name: "shell", stack: [Stack.SHELL], exclude: undefined },
-  ])("sets pretty-format-yaml exclude for $name stack", ({ stack, exclude }) => {
-    const repo = buildPreCommitRepos(stack).find((r) => r.repo === "https://github.com/macisamuele/language-formatters-pre-commit-hooks");
+    { name: "mirror", stack: [Stack.MIRROR], mirrorEngine: undefined, exclude: "^(\\.pre-commit-hooks\\.yaml)$" },
+    { name: "lockstep mirror", stack: [Stack.MIRROR], mirrorEngine: MirrorEngine.LOCKSTEP, exclude: undefined },
+    { name: "shell", stack: [Stack.SHELL], mirrorEngine: undefined, exclude: undefined },
+  ])("sets pretty-format-yaml exclude for $name stack", ({ stack, mirrorEngine, exclude }) => {
+    const repo = buildPreCommitRepos(stack, undefined, undefined, mirrorEngine).find(
+      (r) => r.repo === "https://github.com/macisamuele/language-formatters-pre-commit-hooks",
+    );
     expect(repo?.hooks.find((h) => h.id === "pretty-format-yaml")?.exclude).toBe(exclude);
   });
 

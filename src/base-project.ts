@@ -373,6 +373,7 @@ export class BaseProject extends GitHubProject {
       ...(options.opt?.preCommit?.exclude ? { exclude: options.opt.preCommit.exclude } : {}),
       ...(shellcheckVersion ? { shellcheckVersion } : {}),
       ...(openapi ? { openapi } : {}),
+      ...(options.opt?.mirror?.engine ? { mirrorEngine: options.opt.mirror.engine } : {}),
     });
     this.newPreCommitRepoUrls = preCommitConfigFile.newRepoUrls;
 
