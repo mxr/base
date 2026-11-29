@@ -4,8 +4,9 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { Testing } from "projen";
 import { parse } from "yaml";
+import { BANNER } from "../src/banner";
 import { BaseProject } from "../src/base-project";
-import { PythonPackaging, RenovateCustomManager, Stack } from "../src/stack";
+import { MirrorEngine, MirrorRegistry, PythonPackaging, RenovateCustomManager, Stack } from "../src/stack";
 import {
   LATEST_PYTHON,
   PRE_COMMIT_UV_VERSION,
@@ -560,6 +561,62 @@ describe("BaseProject mirror stack", () => {
     const snapshot = Testing.synth(project);
     expect(snapshot[".pre-commit-config.yaml"]).toContain("actionlint");
     expect(snapshot[".pre-commit-config.yaml"]).toContain("zizmor");
+  });
+
+  it("throws without opt.mirror.command for pre-commit-mirror-maker", () => {
+    expect(() => new BaseProject({ name: "test", stack: [Stack.MIRROR], opt: { mirror: {} } })).toThrow(
+      "MirrorEngine.PRE_COMMIT_MIRROR_MAKER requires opt.mirror.command to be set",
+    );
+  });
+});
+
+describe("BaseProject mirror stack with the lockstep engine", () => {
+  const python = { minVersion: "3.11" };
+  const lockstep = {
+    engine: MirrorEngine.LOCKSTEP,
+    package: "pyright",
+    registry: MirrorRegistry.NPM,
+    versionFile: "pyright_pre_commit/__init__.py",
+  };
+
+  it.each([
+    {
+      name: "package",
+      mirror: { ...lockstep, package: undefined },
+      stack: [Stack.MIRROR, Stack.PYTHON],
+      error: "MirrorEngine.LOCKSTEP requires opt.mirror.package",
+    },
+    { name: "Stack.PYTHON", mirror: lockstep, stack: [Stack.MIRROR], error: "MirrorEngine.LOCKSTEP requires Stack.PYTHON" },
+  ])("throws without $name", ({ mirror, stack, error }) => {
+    expect(() => new BaseProject({ name: "test", stack, opt: { mirror, python } })).toThrow(error);
+  });
+
+  it.each([
+    { registry: MirrorRegistry.NPM, latest: 'latest="$(curl -sSf https://registry.npmjs.org/pyright/latest | jq -r .version)"' },
+    { registry: MirrorRegistry.PYPI, latest: 'latest="$(curl -sSf https://pypi.org/pypi/pyright/json | jq -r .info.version)"' },
+  ])("renders bump.yml for $registry", ({ registry, latest }) => {
+    const project = new BaseProject({
+      name: "test",
+      stack: [Stack.MIRROR, Stack.PYTHON],
+      opt: { mirror: { ...lockstep, registry }, python },
+    });
+    const bump = Testing.synth(project)[".github/workflows/bump.yml"];
+    expect(bump).toContain(latest);
+    expect(bump).toContain(`current="$(grep -oP '^__version__ = "\\K[^"]+' pyright_pre_commit/__init__.py)"`);
+    expect(bump).toContain('git commit pyright_pre_commit/__init__.py -m "pyright $LATEST"');
+    expect(bump).toContain("GH_TOKEN: ${{ secrets.MIRROR_PUSH_TOKEN }}");
+  });
+
+  it("keeps the tox main.yml, adds the try-repo helper, and skips mirror-maker config", () => {
+    const project = new BaseProject({ name: "test", stack: [Stack.MIRROR, Stack.PYTHON], opt: { mirror: lockstep, python } });
+    const snapshot = Testing.synth(project);
+    expect(snapshot[".github/workflows/main.yml"]).toContain("tox-uv.yml");
+    expect(snapshot[".github/workflows/main.yml"]).not.toContain("pre-commit-mirror-maker");
+    expect(snapshot[".github/renovate.jsonc"].extends).not.toContain("customManagers:githubActionsVersions");
+    expect(snapshot["testing/__init__.py"]).toBe(`# ${BANNER}`);
+    expect(snapshot["testing/try_repo.py"]).toContain(
+      "def try_repo(\n    hook_id: str, files: dict[str, str], tmp_path: Path\n) -> subprocess.CompletedProcess[str]:",
+    );
   });
 });
 

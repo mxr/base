@@ -75,7 +75,7 @@ Some stacks imply others. For example, `python` also turns on `toml`, `github-ac
 | `github-actions` |                                       | zizmor and actionlint hooks, `.github/actionlint.yml`                                            |
 | `gitignore`      |                                       | gitignore-tidy hook                                                                              |
 | `javascript`     | `github-actions`                      | Browser JavaScript without Next.js. No `biome.json`                                              |
-| `mirror`         | `github-actions`                      | pre-commit-mirror-maker workflow                                                                 |
+| `mirror`         | `github-actions`                      | pre-commit-mirror-maker workflow, or with the `lockstep` engine a version bump workflow          |
 | `openapi`        |                                       | openapi-generator validate and generate hooks                                                    |
 | `python`         | `toml`, `github-actions`, `gitignore` | ruff, mypy, pyright, and ty hooks, managed `pyproject.toml` tables, tox CI workflow              |
 | `rust`           | `toml`, `github-actions`, `gitignore` | cargo fmt and clippy hooks, CI workflow, crates.io release workflow                              |
@@ -107,7 +107,11 @@ All options are optional unless the description says so.
 | `opt.python.extras.tests`                      | More test directories.                                                                                                   |
 | `opt.python.extras.generated`                  | Generated-code directories that the type checkers skip.                                                                  |
 | `opt.python.pyproject-path`                    | File to merge `pyproject.toml` tables into, such as a `.mustache` template.                                              |
-| `opt.mirror.command`                           | The `pre-commit-mirror` command. Required for `mirror`.                                                                  |
+| `opt.mirror.command`                           | The `pre-commit-mirror` command. Required for the `pre-commit-mirror-maker` engine.                                      |
+| `opt.mirror.engine`                            | `pre-commit-mirror-maker` (default) or `lockstep`. See below.                                                            |
+| `opt.mirror.package`                           | Upstream package that `lockstep` follows, such as `pyright`. Required for `lockstep`.                                    |
+| `opt.mirror.registry`                          | Where `lockstep` looks up `package`: `npm` or `pypi`. Required for `lockstep`.                                           |
+| `opt.mirror.version-file`                      | File with the `__version__ = "x"` line that `lockstep` bumps. Required for `lockstep`.                                   |
 | `opt.openapi.spec`                             | Path to the OpenAPI spec that the hooks validate and generate from. Required for `openapi`.                              |
 | `opt.openapi.generate-args`                    | `openapi-generator-cli generate` args after `-i <spec>`. When set, a hook regenerates code from the spec.                |
 | `opt.github-actions.custom-managers`           | Renovate custom manager presets, such as `github-actions-versions`.                                                      |
@@ -115,6 +119,29 @@ All options are optional unless the description says so.
 | `opt.mergify.extras.rules`                     | More squash-merge rules, each with a `name` and `conditions`.                                                            |
 
 [`src/base-project.ts`](src/base-project.ts) documents every option.
+
+### Mirror engines
+
+A `mirror` repo follows an upstream tool's releases with one of two engines:
+
+- `pre-commit-mirror-maker` runs `opt.mirror.command` on a daily cron. It renders the hook files and tags each upstream
+  version.
+- `lockstep` is for a hand-written Python package that wraps the upstream tool. It needs the `python` stack. A daily
+  cron in `bump.yml` sets `__version__` in `opt.mirror.version-file` to the latest upstream version, then tags and
+  pushes. base also generates `testing/try_repo.py`, which runs `pre-commit try-repo` on the repo's hook for an
+  end-to-end test.
+
+```yaml
+stack: [mirror, python]
+opt:
+  mirror:
+    engine: lockstep
+    package: pyright
+    registry: npm
+    version-file: pyright_pre_commit/__init__.py
+  python:
+    min-version: '3.11'
+```
 
 ### Files the repo keeps
 
