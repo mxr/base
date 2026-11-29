@@ -5,7 +5,8 @@ import { SHELLCHECK_VERSION } from "./versions";
 const INLINE_LIST_MAX_WIDTH = 60;
 
 const SHELLCHECK_MODULE = "github.com/wasilibs/go-shellcheck/cmd/shellcheck";
-const SHELLCHECK_PIN_RE = /github\.com\/wasilibs\/go-shellcheck\/cmd\/shellcheck@([^\s,\]]+)/;
+// only a v-prefixed pin, which renovate can bump. Anything else, such as `latest`, resets to the default
+const SHELLCHECK_PIN_RE = /github\.com\/wasilibs\/go-shellcheck\/cmd\/shellcheck@(v[^\s,\]]+)/;
 
 /**
  * Field names are camelCase here and render as snake_case keys in

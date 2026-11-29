@@ -312,6 +312,12 @@ describe("BaseProject", () => {
         "repos:\n- repo: https://github.com/rhysd/actionlint\n  rev: v1.0.0\n  hooks:\n  - id: actionlint\n    additional_dependencies: [github.com/wasilibs/go-shellcheck/cmd/shellcheck@v9.8.7]\n",
       expected: "v9.8.7",
     },
+    {
+      name: "the default shellcheck version over an unpinned @latest",
+      existing:
+        "repos:\n- repo: https://github.com/rhysd/actionlint\n  rev: v1.0.0\n  hooks:\n  - id: actionlint\n    additional_dependencies: [github.com/wasilibs/go-shellcheck/cmd/shellcheck@latest]\n",
+      expected: SHELLCHECK_VERSION,
+    },
   ])("pins the actionlint hook's shellcheck to $name, which renovate bumps", ({ existing, expected }) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "base-projen-shellcheck-"));
     if (existing) {
