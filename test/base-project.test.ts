@@ -613,6 +613,7 @@ describe("BaseProject mirror stack with the lockstep engine", () => {
     expect(snapshot[".github/workflows/main.yml"]).toContain("tox-uv.yml");
     expect(snapshot[".github/workflows/main.yml"]).not.toContain("pre-commit-mirror-maker");
     expect(snapshot[".github/renovate.jsonc"].extends).not.toContain("customManagers:githubActionsVersions");
+    expect(snapshot[".pre-commit-config.yaml"]).not.toContain(".pre-commit-hooks");
     expect(snapshot["testing/__init__.py"]).toBe(`# ${BANNER}`);
     expect(snapshot["testing/try_repo.py"]).toContain(
       "def try_repo(\n    hook_id: str, files: dict[str, str], tmp_path: Path\n) -> subprocess.CompletedProcess[str]:",

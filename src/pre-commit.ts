@@ -1,5 +1,5 @@
 import { Document, isMap, isScalar, isSeq, parseDocument, Scalar, visit } from "yaml";
-import { Stack } from "./stack";
+import { MirrorEngine, Stack } from "./stack";
 import { SHELLCHECK_VERSION } from "./versions";
 import type { OpenapiOptions } from "./base-project";
 
@@ -227,7 +227,8 @@ export function expandStacks(stack: Stack[]): Stack[] {
  * hook id and then stack. For example, tombi-format skips toml lockfiles.
  * pretty-format-yaml skips the `.pre-commit-hooks.yaml` that
  * pre-commit-mirror-maker renders, since it would otherwise flip that file's
- * style on every mirror release.
+ * style on every mirror release. A `MirrorEngine.LOCKSTEP` repo writes that
+ * file by hand, so it doesn't skip it.
  */
 const GENERATED_FILES: Record<string, Partial<Record<Stack, string[]>>> = {
   "tombi-format": {
@@ -327,7 +328,9 @@ export function buildPreCommitRepos(
   stack: Stack[],
   existingRevs?: ReadonlyMap<string, ExistingRev>,
   openapi?: OpenapiOptions,
+  mirrorEngine?: MirrorEngine,
 ): PreCommitRepo[] {
+  const generatedFileStacks = mirrorEngine === MirrorEngine.LOCKSTEP ? stack.filter((name) => name !== Stack.MIRROR) : stack;
   // every Stack has a STACK_REPOS entry today. The fallback guards against a
   // new Stack added without one
   const entries = [
@@ -339,7 +342,7 @@ export function buildPreCommitRepos(
   return repos.map((repo) => ({
     ...repo,
     hooks: repo.hooks.map((hook) => {
-      const files = stack.flatMap((name) => GENERATED_FILES[hook.id]?.[name] ?? []);
+      const files = generatedFileStacks.flatMap((name) => GENERATED_FILES[hook.id]?.[name] ?? []);
       if (files.length === 0) {
         return hook;
       }
@@ -391,8 +394,9 @@ export function renderPreCommitConfig(
   exclude?: readonly string[],
   shellcheckVersion?: string,
   openapi?: OpenapiOptions,
+  mirrorEngine?: MirrorEngine,
 ): string {
-  const repos = toSnakeCaseKeys(buildPreCommitRepos(stack, existingRevs, openapi));
+  const repos = toSnakeCaseKeys(buildPreCommitRepos(stack, existingRevs, openapi, mirrorEngine));
   const doc = new Document({
     ...(pythonMinVersion ? { default_language_version: { python: `python${pythonMinVersion}` } } : {}),
     ...(exclude?.length ? { exclude: `(?x)^(\n${exclude.map((pattern) => `    ${pattern}`).join("|\n")}\n)$\n` } : {}),
