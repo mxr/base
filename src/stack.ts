@@ -45,3 +45,26 @@ export enum PythonPackaging {
 export enum RenovateCustomManager {
   GITHUB_ACTIONS_VERSIONS = "github-actions-versions",
 }
+
+/**
+ * How a `Stack.MIRROR` repo follows upstream releases.
+ *
+ * `PRE_COMMIT_MIRROR_MAKER` runs pre-commit-mirror-maker on a daily cron,
+ * which renders the hook files and tags each upstream version.
+ * `LOCKSTEP` is a hand-written Python package that wraps the upstream tool. A
+ * daily cron bumps its `__version__` to the latest upstream version, then
+ * tags and pushes. It also gets a `testing/try_repo.py` helper for an
+ * end-to-end `pre-commit try-repo` test.
+ */
+export enum MirrorEngine {
+  LOCKSTEP = "lockstep",
+  PRE_COMMIT_MIRROR_MAKER = "pre-commit-mirror-maker",
+}
+
+/**
+ * Where a `MirrorEngine.LOCKSTEP` repo looks up the latest upstream version.
+ */
+export enum MirrorRegistry {
+  NPM = "npm",
+  PYPI = "pypi",
+}

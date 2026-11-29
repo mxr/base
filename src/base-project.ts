@@ -6,12 +6,13 @@ import { GitHubProject } from "projen/lib/github";
 import { BANNER } from "./banner";
 import { firstCommitYear } from "./git";
 import { mainWorkflow, readResource } from "./main-workflow";
+import { lockstepBumpWorkflow } from "./mirror";
 import { expandStacks, readExistingRevs, readExistingShellcheckVersion } from "./pre-commit";
 import { PreCommitConfigFile } from "./pre-commit-config-file";
 import { mergePyproject, sqlfluffTables } from "./pyproject";
 import { HOME_ASSISTANT_PYTHON, homeAssistantValidateWorkflow, managedPyproject, pythonToxEnvs, toxEnv, typingWorkflow } from "./python";
 import { cargoReleaseWorkflow, homeAssistantReleaseWorkflow, wheelReleaseWorkflow } from "./release";
-import { PythonPackaging, RenovateCustomManager, Stack } from "./stack";
+import { MirrorEngine, PythonPackaging, RenovateCustomManager, Stack } from "./stack";
 import {
   BATS_VERSION,
   BUILD_VERSION,
@@ -28,6 +29,7 @@ import {
 import { applyExistingActionRefs, RUNNER, readExistingActionRefs } from "./workflow-actions";
 import type { GitHubProjectOptions } from "projen/lib/github";
 import type { ManagedTable } from "./pyproject";
+import type { MirrorRegistry } from "./stack";
 
 // Only new repos get these versions: renovate bumps the annotated `KEY: x` workflow line downstream, and synth keeps it.
 // workflow `KEY: 0.0.0` placeholder -> version for new repos
@@ -52,12 +54,38 @@ const RENOVATE_CUSTOM_MANAGER_PRESETS: Record<RenovateCustomManager, string> = {
 
 export interface MirrorOptions {
   /**
+   * How the repo follows upstream releases.
+   *
+   * @default MirrorEngine.PRE_COMMIT_MIRROR_MAKER
+   */
+  readonly engine?: MirrorEngine;
+
+  /**
    * The `pre-commit-mirror` command, such as
    * `pre-commit-mirror . --language python --package-name ty --id ty --entry 'ty check' --types python`.
    * Rendered verbatim into the `run: |` block of `.github/workflows/main.yml`,
-   * which comes from the pre-commit-mirror-maker template.
+   * which comes from the pre-commit-mirror-maker template. Required for
+   * `MirrorEngine.PRE_COMMIT_MIRROR_MAKER`.
    */
-  readonly command: string;
+  readonly command?: string;
+
+  /**
+   * Upstream package to follow, such as `"pyright"`. Required for
+   * `MirrorEngine.LOCKSTEP`.
+   */
+  readonly package?: string;
+
+  /**
+   * Registry that `package` is published to. Required for
+   * `MirrorEngine.LOCKSTEP`.
+   */
+  readonly registry?: MirrorRegistry;
+
+  /**
+   * File whose `__version__ = "x"` line the bump workflow rewrites, such as
+   * `"pyright_pre_commit/__init__.py"`. Required for `MirrorEngine.LOCKSTEP`.
+   */
+  readonly versionFile?: string;
 }
 
 export interface OpenapiOptions {
@@ -357,9 +385,29 @@ export class BaseProject extends GitHubProject {
       new TextFile(this, "biome.json", { lines: readResource(biomeResource).split("\n") });
     }
 
-    const mirror = options.opt?.mirror;
+    const mirror = this.stack.includes(Stack.MIRROR) ? options.opt?.mirror : undefined;
     if (this.stack.includes(Stack.MIRROR) && !mirror) {
       throw new Error("Stack.MIRROR requires opt.mirror to be set");
+    }
+    const mirrorEngine = mirror?.engine ?? MirrorEngine.PRE_COMMIT_MIRROR_MAKER;
+    const mirrorMakerCommand = mirror && mirrorEngine === MirrorEngine.PRE_COMMIT_MIRROR_MAKER ? mirror.command : undefined;
+    if (mirror && mirrorEngine === MirrorEngine.PRE_COMMIT_MIRROR_MAKER && !mirrorMakerCommand) {
+      throw new Error("MirrorEngine.PRE_COMMIT_MIRROR_MAKER requires opt.mirror.command to be set");
+    }
+    if (mirror && mirrorEngine === MirrorEngine.LOCKSTEP) {
+      const { package: pkg, registry, versionFile } = mirror;
+      if (!pkg || !registry || !versionFile) {
+        throw new Error("MirrorEngine.LOCKSTEP requires opt.mirror.package, opt.mirror.registry, and opt.mirror.versionFile to be set");
+      }
+      if (!this.stack.includes(Stack.PYTHON)) {
+        throw new Error("MirrorEngine.LOCKSTEP requires Stack.PYTHON");
+      }
+      this.addWorkflow("bump.yml", lockstepBumpWorkflow({ pkg, registry, versionFile }));
+      new TextFile(this, "testing/__init__.py", { marker: false, lines: [`# ${BANNER}`] });
+      new TextFile(this, "testing/try_repo.py", {
+        marker: false,
+        lines: [`# ${BANNER}`, "", ...readResource("lockstep/try_repo.py").trimEnd().split("\n")],
+      });
     }
     const main = mainWorkflow({
       stack: this.stack,
@@ -371,7 +419,7 @@ export class BaseProject extends GitHubProject {
             },
           }
         : {}),
-      ...(this.stack.includes(Stack.MIRROR) && mirror ? { mirror } : {}),
+      ...(mirrorMakerCommand ? { mirror: { command: mirrorMakerCommand } } : {}),
     });
     if (main) {
       this.addWorkflow("main.yml", main);
@@ -546,7 +594,7 @@ export class BaseProject extends GitHubProject {
         ...new Set(
           [
             ...customManagers,
-            ...(isFrontend || [Stack.SHELL, Stack.MIRROR].some((s) => this.stack.includes(s)) || hasWheelReleaseWorkflow
+            ...(isFrontend || this.stack.includes(Stack.SHELL) || mirrorMakerCommand || hasWheelReleaseWorkflow
               ? [RenovateCustomManager.GITHUB_ACTIONS_VERSIONS]
               : []),
           ].map((manager) => RENOVATE_CUSTOM_MANAGER_PRESETS[manager]),
