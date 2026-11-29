@@ -76,6 +76,7 @@ Some stacks imply others. For example, `python` also turns on `toml`, `github-ac
 | `gitignore`      |                                       | gitignore-tidy hook                                                                              |
 | `javascript`     | `github-actions`                      | Browser JavaScript without Next.js. No `biome.json`                                              |
 | `mirror`         | `github-actions`                      | pre-commit-mirror-maker workflow                                                                 |
+| `openapi`        |                                       | openapi-generator validate and generate hooks                                                    |
 | `python`         | `toml`, `github-actions`, `gitignore` | ruff, mypy, pyright, and ty hooks, managed `pyproject.toml` tables, tox CI workflow              |
 | `rust`           | `toml`, `github-actions`, `gitignore` | cargo fmt and clippy hooks, CI workflow, crates.io release workflow                              |
 | `shell`          | `github-actions`                      | shfmt and shellcheck hooks, a `bats` job in `main.yml` that runs every tracked `*.bats` file     |
@@ -107,6 +108,8 @@ All options are optional unless the description says so.
 | `opt.python.extras.generated`                  | Generated-code directories that the type checkers skip.                                                                  |
 | `opt.python.pyproject-path`                    | File to merge `pyproject.toml` tables into, such as a `.mustache` template.                                              |
 | `opt.mirror.command`                           | The `pre-commit-mirror` command. Required for `mirror`.                                                                  |
+| `opt.openapi.spec`                             | Path to the OpenAPI spec that the hooks validate and generate from. Required for `openapi`.                              |
+| `opt.openapi.generate-args`                    | `openapi-generator-cli generate` args after `-i <spec>`. When set, a hook regenerates code from the spec.                |
 | `opt.github-actions.custom-managers`           | Renovate custom manager presets, such as `github-actions-versions`.                                                      |
 | `opt.pre-commit.exclude`                       | Regexes for the top-level `exclude` in `.pre-commit-config.yaml`.                                                        |
 | `opt.mergify.extras.rules`                     | More squash-merge rules, each with a `name` and `conditions`.                                                            |

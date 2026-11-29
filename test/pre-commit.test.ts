@@ -159,6 +159,37 @@ describe("buildPreCommitRepos", () => {
     expect(repos).toContain("https://github.com/lorenzwalthert/gitignore-tidy");
   });
 
+  it.each([
+    {
+      name: "only validates without generate args",
+      openapi: { spec: "spec.yaml" },
+      expected: [{ id: "openapi-generator", name: "openapi-generator validate", args: ["validate", "-i", "spec.yaml"], alwaysRun: true }],
+    },
+    {
+      name: "also generates with generate args",
+      openapi: { spec: "spec.yaml", generateArgs: ["-g", "python"] },
+      expected: [
+        { id: "openapi-generator", name: "openapi-generator validate", args: ["validate", "-i", "spec.yaml"], alwaysRun: true },
+        {
+          id: "openapi-generator",
+          name: "openapi-generator generate",
+          args: ["generate", "-i", "spec.yaml", "-g", "python"],
+          alwaysRun: true,
+        },
+      ],
+    },
+  ])("openapi stack $name", ({ openapi, expected }) => {
+    const repo = buildPreCommitRepos([Stack.OPENAPI], undefined, openapi).find(
+      (r) => r.repo === "https://github.com/mxr/openapi-generator-pre-commit",
+    );
+    expect(repo?.hooks).toEqual(expected);
+  });
+
+  it("leaves out openapi hooks without the openapi stack", () => {
+    const repos = buildPreCommitRepos([], undefined, { spec: "spec.yaml" });
+    expect(repos.map((r) => r.repo)).not.toContain("https://github.com/mxr/openapi-generator-pre-commit");
+  });
+
   it("excludes gitignore-tidy for a javascript stack", () => {
     const repos = buildPreCommitRepos([Stack.JAVASCRIPT]);
     expect(repos.map((r) => r.repo)).not.toContain("https://github.com/lorenzwalthert/gitignore-tidy");

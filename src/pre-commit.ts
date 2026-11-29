@@ -1,6 +1,7 @@
 import { Document, isMap, isScalar, isSeq, parseDocument, Scalar, visit } from "yaml";
 import { Stack } from "./stack";
 import { SHELLCHECK_VERSION } from "./versions";
+import type { OpenapiOptions } from "./base-project";
 
 const INLINE_LIST_MAX_WIDTH = 60;
 
@@ -25,6 +26,7 @@ export interface PreCommitHook {
   readonly language?: string;
   readonly files?: string;
   readonly passFilenames?: boolean;
+  readonly alwaysRun?: boolean;
 }
 
 export interface PreCommitRepo {
@@ -71,6 +73,8 @@ const STACK_REPOS: Partial<Record<Stack, PreCommitRepo[]>> = {
   [Stack.GITIGNORE]: [GITIGNORE_TIDY_REPO],
   [Stack.JAVASCRIPT]: [],
   [Stack.MIRROR]: [],
+  // rendered from opt.openapi, see openapiRepo
+  [Stack.OPENAPI]: [],
   [Stack.TYPESCRIPT]: [],
   [Stack.PYTHON]: [
     {
@@ -175,6 +179,30 @@ const STACK_REPOS: Partial<Record<Stack, PreCommitRepo[]>> = {
     },
   ],
 };
+
+/**
+ * The openapi-generator hooks for `Stack.OPENAPI`: one that validates the spec
+ * and, with `generateArgs`, one that regenerates code from it. They always run
+ * because a top-level `exclude` often hides the spec and generated code.
+ */
+function openapiRepo({ spec, generateArgs }: OpenapiOptions): PreCommitRepo {
+  return {
+    repo: "https://github.com/mxr/openapi-generator-pre-commit",
+    hooks: [
+      { id: "openapi-generator", name: "openapi-generator validate", args: ["validate", "-i", spec], alwaysRun: true },
+      ...(generateArgs
+        ? [
+            {
+              id: "openapi-generator",
+              name: "openapi-generator generate",
+              args: ["generate", "-i", spec, ...generateArgs],
+              alwaysRun: true,
+            },
+          ]
+        : []),
+    ],
+  };
+}
 
 /**
  * Stacks that add other stacks' hooks to their own. For example, every rust
@@ -295,10 +323,18 @@ export function mergeRepos(entries: PreCommitRepo[], existingRevs?: ReadonlyMap<
  * Builds the merged, sorted `.pre-commit-config.yaml` `repos` list for the
  * given stacks.
  */
-export function buildPreCommitRepos(stack: Stack[], existingRevs?: ReadonlyMap<string, ExistingRev>): PreCommitRepo[] {
+export function buildPreCommitRepos(
+  stack: Stack[],
+  existingRevs?: ReadonlyMap<string, ExistingRev>,
+  openapi?: OpenapiOptions,
+): PreCommitRepo[] {
   // every Stack has a STACK_REPOS entry today. The fallback guards against a
   // new Stack added without one
-  const entries = [...DEFAULT, ...expandStacks(stack).flatMap((name) => STACK_REPOS[name] ?? /* v8 ignore next */ [])];
+  const entries = [
+    ...DEFAULT,
+    ...expandStacks(stack).flatMap((name) => STACK_REPOS[name] ?? /* v8 ignore next */ []),
+    ...(stack.includes(Stack.OPENAPI) && openapi ? [openapiRepo(openapi)] : []),
+  ];
   const repos = mergeRepos(entries, existingRevs);
   return repos.map((repo) => ({
     ...repo,
@@ -318,8 +354,8 @@ export function buildPreCommitRepos(stack: Stack[], existingRevs?: ReadonlyMap<s
  * them to `pre-commit autoupdate --freeze --repo`, which leaves already-pinned
  * hooks alone.
  */
-export function newRepoUrls(stack: Stack[], existingRevs?: ReadonlyMap<string, ExistingRev>): string[] {
-  return buildPreCommitRepos(stack, existingRevs)
+export function newRepoUrls(stack: Stack[], existingRevs?: ReadonlyMap<string, ExistingRev>, openapi?: OpenapiOptions): string[] {
+  return buildPreCommitRepos(stack, existingRevs, openapi)
     .filter((repo) => repo.repo !== "local" && (repo as { rev?: string }).rev === "v0.0.0")
     .map((repo) => repo.repo);
 }
@@ -354,8 +390,9 @@ export function renderPreCommitConfig(
   existingRevs?: ReadonlyMap<string, ExistingRev>,
   exclude?: readonly string[],
   shellcheckVersion?: string,
+  openapi?: OpenapiOptions,
 ): string {
-  const repos = toSnakeCaseKeys(buildPreCommitRepos(stack, existingRevs));
+  const repos = toSnakeCaseKeys(buildPreCommitRepos(stack, existingRevs, openapi));
   const doc = new Document({
     ...(pythonMinVersion ? { default_language_version: { python: `python${pythonMinVersion}` } } : {}),
     ...(exclude?.length ? { exclude: `(?x)^(\n${exclude.map((pattern) => `    ${pattern}`).join("|\n")}\n)$\n` } : {}),

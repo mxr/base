@@ -60,6 +60,21 @@ export interface MirrorOptions {
   readonly command: string;
 }
 
+export interface OpenapiOptions {
+  /**
+   * Path to the OpenAPI spec, such as `"config/spec.yaml"`. The validate hook
+   * checks it, and the generate hook reads it.
+   */
+  readonly spec: string;
+
+  /**
+   * `openapi-generator-cli generate` args after `-i <spec>`, such as
+   * `["-g", "python", "-o", ".", "--minimal-update"]`. When set, a second hook
+   * regenerates code from the spec. Omit to only validate.
+   */
+  readonly generateArgs?: string[];
+}
+
 export interface PythonOptions {
   /**
    * Minimum Python version this repo supports, such as `"3.11"`. Rendered as
@@ -213,6 +228,11 @@ export interface BaseProjectOpt {
   readonly mirror?: MirrorOptions;
 
   /**
+   * Options for `Stack.OPENAPI`. Required when that stack is present.
+   */
+  readonly openapi?: OpenapiOptions;
+
+  /**
    * Options for `Stack.PYTHON`. Required when that stack is present.
    */
   readonly python?: PythonOptions;
@@ -312,6 +332,11 @@ export class BaseProject extends GitHubProject {
     const existingRevs = readExistingRevs(existingPreCommitConfig);
     const shellcheckVersion = readExistingShellcheckVersion(existingPreCommitConfig);
 
+    const openapi = options.opt?.openapi;
+    if (this.stack.includes(Stack.OPENAPI) && !openapi) {
+      throw new Error("Stack.OPENAPI requires opt.openapi to be set");
+    }
+
     const preCommitConfigFile = new PreCommitConfigFile(this, {
       stack: this.stack,
       ...(this.pythonMinVersion ? { pythonMinVersion: this.pythonMinVersion } : {}),
@@ -319,6 +344,7 @@ export class BaseProject extends GitHubProject {
       typeChecksInGithubActions: runTypeChecksInGithubActions,
       ...(options.opt?.preCommit?.exclude ? { exclude: options.opt.preCommit.exclude } : {}),
       ...(shellcheckVersion ? { shellcheckVersion } : {}),
+      ...(openapi ? { openapi } : {}),
     });
     this.newPreCommitRepoUrls = preCommitConfigFile.newRepoUrls;
 
