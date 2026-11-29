@@ -14,6 +14,7 @@ export enum Stack {
   GITIGNORE = "gitignore",
   JAVASCRIPT = "javascript",
   MIRROR = "mirror",
+  OPENAPI = "openapi",
   PYTHON = "python",
   RUST = "rust",
   SHELL = "shell",

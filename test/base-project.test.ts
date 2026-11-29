@@ -476,6 +476,35 @@ describe("BaseProject github-actions stack", () => {
   });
 });
 
+describe("BaseProject openapi stack", () => {
+  it("throws without opt.openapi", () => {
+    expect(() => new BaseProject({ name: "test", stack: [Stack.OPENAPI] })).toThrow("Stack.OPENAPI requires opt.openapi to be set");
+  });
+
+  it("renders always-run validate and generate hooks", () => {
+    const project = new BaseProject({
+      name: "test",
+      stack: [Stack.OPENAPI],
+      opt: { openapi: { spec: "config/spec.yaml", generateArgs: ["-g", "python", "-o", "."] } },
+    });
+    expect(Testing.synth(project)[".pre-commit-config.yaml"]).toContain(
+      [
+        "- repo: https://github.com/mxr/openapi-generator-pre-commit",
+        "  rev: v0.0.0",
+        "  hooks:",
+        "  - id: openapi-generator",
+        "    name: openapi-generator validate",
+        "    args: [validate, -i, config/spec.yaml]",
+        "    always_run: true",
+        "  - id: openapi-generator",
+        "    name: openapi-generator generate",
+        "    args: [generate, -i, config/spec.yaml, -g, python, -o, .]",
+        "    always_run: true",
+      ].join("\n"),
+    );
+  });
+});
+
 describe("BaseProject mirror stack", () => {
   const mirror = {
     command: "pre-commit-mirror . --language python --package-name ty --id ty --entry 'ty check' --types python",

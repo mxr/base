@@ -4,6 +4,7 @@ import { newRepoUrls, renderPreCommitConfig } from "./pre-commit";
 import { Stack } from "./stack";
 import type { IConstruct } from "constructs";
 import type { FileBaseOptions, IResolver } from "projen";
+import type { OpenapiOptions } from "./base-project";
 import type { ExistingRev } from "./pre-commit";
 
 export interface PreCommitConfigFileOptions extends FileBaseOptions {
@@ -40,6 +41,11 @@ export interface PreCommitConfigFileOptions extends FileBaseOptions {
    * resetting it to the default.
    */
   readonly shellcheckVersion?: string;
+
+  /**
+   * Options for `Stack.OPENAPI`'s hooks.
+   */
+  readonly openapi?: OpenapiOptions;
 }
 
 /**
@@ -52,6 +58,7 @@ export class PreCommitConfigFile extends FileBase {
   private readonly typeChecksInGithubActions: boolean;
   private readonly exclude: string[];
   private readonly shellcheckVersion: string | undefined;
+  private readonly openapi: OpenapiOptions | undefined;
 
   /**
    * Non-local repo URLs that are not in `existingRevs`. The caller runs
@@ -67,7 +74,8 @@ export class PreCommitConfigFile extends FileBase {
     this.typeChecksInGithubActions = options.typeChecksInGithubActions ?? false;
     this.exclude = options.exclude ?? [];
     this.shellcheckVersion = options.shellcheckVersion;
-    this.newRepoUrls = newRepoUrls(this.stack, this.existingRevs);
+    this.openapi = options.openapi;
+    this.newRepoUrls = newRepoUrls(this.stack, this.existingRevs, this.openapi);
   }
 
   protected synthesizeContent(_resolver: IResolver): string | undefined {
@@ -86,7 +94,7 @@ export class PreCommitConfigFile extends FileBase {
       `# ${BANNER}`,
       "",
       ...ciLines,
-      renderPreCommitConfig(this.stack, this.pythonMinVersion, this.existingRevs, this.exclude, this.shellcheckVersion),
+      renderPreCommitConfig(this.stack, this.pythonMinVersion, this.existingRevs, this.exclude, this.shellcheckVersion, this.openapi),
     ].join("\n");
   }
 }
