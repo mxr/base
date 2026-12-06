@@ -69,20 +69,20 @@ Keys under `opt` are kebab-case. The sync converts them to the camelCase options
 
 Some stacks imply others. For example, `python` also turns on `toml`, `github-actions`, and `gitignore`.
 
-| Stack            | Implies                               | Generates                                                                                        |
-| ---------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `frontend`       | `github-actions`, `gitignore`         | Next.js and Vercel config, CI and release workflows                                              |
-| `github-actions` |                                       | zizmor and actionlint hooks, `.github/actionlint.yml`                                            |
-| `gitignore`      |                                       | gitignore-tidy hook                                                                              |
-| `javascript`     | `github-actions`                      | Browser JavaScript without Next.js. No `biome.json`                                              |
-| `mirror`         | `github-actions`                      | pre-commit-mirror-maker workflow, or with the `lockstep` engine a version bump workflow          |
-| `openapi`        |                                       | openapi-generator validate and generate hooks                                                    |
-| `python`         | `toml`, `github-actions`, `gitignore` | ruff, mypy, pyright, and ty hooks, managed `pyproject.toml` tables, tox CI workflow              |
-| `rust`           | `toml`, `github-actions`, `gitignore` | cargo fmt and clippy hooks, CI workflow, crates.io release workflow                              |
-| `shell`          | `github-actions`                      | shfmt and shellcheck hooks, a `bats` job in `main.yml` that runs every tracked `*.bats` file     |
-| `sql`            | `toml`                                | sqlfluff hooks and config                                                                        |
-| `toml`           |                                       | tombi hook                                                                                       |
-| `typescript`     | `github-actions`, `gitignore`         | `biome.json`, `.gitignore`, `.gitattributes`, and a build and test `main.yml` for a jsii library |
+| Stack            | Implies                               | Generates                                                                                           |
+| ---------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `frontend`       | `github-actions`, `gitignore`         | Next.js and Vercel config, CI and release workflows                                                 |
+| `github-actions` |                                       | zizmor and actionlint hooks, `.github/actionlint.yml`                                               |
+| `gitignore`      |                                       | gitignore-tidy hook                                                                                 |
+| `javascript`     | `github-actions`                      | Browser JavaScript without Next.js. No `biome.json`                                                 |
+| `mirror`         | `github-actions`                      | pre-commit-mirror-maker workflow, or with the `lockstep` engine a version bump workflow             |
+| `openapi`        |                                       | openapi-generator validate and generate hooks                                                       |
+| `python`         | `toml`, `github-actions`, `gitignore` | ruff, mypy, pyrefly, pyright, ty, and zuban hooks, managed `pyproject.toml` tables, tox CI workflow |
+| `rust`           | `toml`, `github-actions`, `gitignore` | cargo fmt and clippy hooks, CI workflow, crates.io release workflow                                 |
+| `shell`          | `github-actions`                      | shfmt and shellcheck hooks, a `bats` job in `main.yml` that runs every tracked `*.bats` file        |
+| `sql`            | `toml`                                | sqlfluff hooks and config                                                                           |
+| `toml`           |                                       | tombi hook                                                                                          |
+| `typescript`     | `github-actions`, `gitignore`         | `biome.json`, `.gitignore`, `.gitattributes`, and a build and test `main.yml` for a jsii library    |
 
 Every repo also gets the default hooks (pre-commit-hooks, pretty-format-yaml, and biome), `.github/renovate.jsonc`, and
 `.github/mergify.yml`.
@@ -101,7 +101,7 @@ All options are optional unless the description says so.
 | `opt.python.custom-release`                    | Leave `release.yml` to the repo. Defaults to `false`.                                                                    |
 | `opt.python.ci`                                | Generate the tox CI workflow and tox config. Defaults to `true`.                                                         |
 | `opt.python.console-script`                    | Add a `<name> = "<module>._main:main"` script and lock with `uv`. Defaults to `false`.                                   |
-| `opt.python.run-type-checks-in-github-actions` | Run mypy, pyright, and ty in `typing.yml` instead of pre-commit.ci. Defaults to `false`.                                 |
+| `opt.python.run-type-checks-in-github-actions` | Run mypy, pyrefly, pyright, ty, and zuban in `typing.yml` instead of pre-commit.ci. Defaults to `false`.                 |
 | `opt.python.custom-managers`                   | Bump `.py` string constants annotated with `# renovate: datasource=... depName=...`. Defaults to `false`.                |
 | `opt.python.tests-dir`                         | Directory that tox runs pytest on. Defaults to `tests`.                                                                  |
 | `opt.python.extras.tests`                      | More test directories.                                                                                                   |

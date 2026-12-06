@@ -101,6 +101,14 @@ const STACK_REPOS: Partial<Record<Stack, PreCommitRepo[]>> = {
       repo: "https://github.com/pre-commit/pre-commit-hooks",
       hooks: [{ id: "check-docstring-first" }, { id: "debug-statements" }],
     },
+    {
+      repo: "https://github.com/pyrefly-org/pyrefly-pre-commit",
+      hooks: [{ id: "pyrefly-check" }],
+    },
+    {
+      repo: "https://github.com/zubanls/zuban-pre-commit",
+      hooks: [{ id: "zuban" }],
+    },
   ],
   [Stack.TOML]: [
     {

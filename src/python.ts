@@ -317,6 +317,16 @@ export function managedPyproject(options: ManagedPyprojectOptions): ManagedPypro
     ...(generatedDirs.length > 0
       ? [table("tool.mypy.overrides", { ignore_errors: true, module: generatedDirs.map(moduleGlob) }, true)]
       : []),
+    // pyrefly imports [tool.mypy] only without its own config, and never the overrides, so mirror both here
+    ...(generatedDirs.length > 0 ? [table("tool.pyrefly", { "project-excludes": generatedDirs })] : []),
+    table("tool.pyrefly.errors", { "implicit-any": "error", "implicit-any-parameter": "error", "unannotated-return": "error" }),
+    ...["testing", ...testsDirs].map((dir) =>
+      table(
+        "tool.pyrefly.sub-config",
+        { matches: `${dir}/**`, errors: { "implicit-any": "ignore", "implicit-any-parameter": "ignore", "unannotated-return": "ignore" } },
+        true,
+      ),
+    ),
     ...(generatedDirs.length > 0 ? [table("tool.pyright", { exclude: generatedDirs })] : []),
     // a wheel's `requires-python` gives ruff its target version
     ...(isWheel ? [] : [table("tool.ruff", { "target-version": toxEnv(options.minVersion) })]),

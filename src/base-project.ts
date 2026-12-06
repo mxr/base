@@ -150,7 +150,7 @@ export interface PythonOptions {
   readonly consoleScript?: boolean;
 
   /**
-   * Run the type checkers (mypy, pyright, ty) in a GitHub Actions job with
+   * Run the type checkers (mypy, pyrefly, pyright, ty, zuban) in a GitHub Actions job with
    * mxr/workflows' pre-commit-typing workflow instead of on pre-commit.ci,
    * whose environment is too small for a big project venv. Writes
    * `.github/workflows/typing.yml` and adds the hooks to `ci.skip`.
@@ -192,9 +192,9 @@ export interface PythonOptions {
 
 export interface PythonExtrasOptions {
   /**
-   * Directories of generated code, such as `"pkg/generated"`, that mypy,
-   * pyright, and ty skip. Rendered as an `ignore_errors` mypy override and as
-   * pyright and ty excludes.
+   * Directories of generated code, such as `"pkg/generated"`, that the type
+   * checkers skip. Rendered as an `ignore_errors` mypy override, which zuban
+   * also reads, and as pyrefly, pyright, and ty excludes.
    */
   readonly generated?: string[];
 

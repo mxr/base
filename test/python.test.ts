@@ -145,6 +145,9 @@ describe("managedPyproject", () => {
       "tool.mypy",
       "tool.mypy.overrides",
       "tool.mypy.overrides",
+      "tool.pyrefly.errors",
+      "tool.pyrefly.sub-config",
+      "tool.pyrefly.sub-config",
       "tool.ruff",
       "tool.ruff.lint",
       "tool.ruff.lint.isort",
@@ -169,13 +172,14 @@ describe("managedPyproject", () => {
     expect(pyproject.prependedKeys).toBeUndefined();
   });
 
-  it("skips generated dirs in mypy, pyright, and ty", () => {
+  it("skips generated dirs in mypy, pyrefly, pyright, and ty", () => {
     const pyproject = managedPyproject({ minVersion: "3.11", name: "foo", license: "MIT", generatedDirs: ["foo/gen", "test"] });
     expect(pyproject.tables).toContainEqual({
       name: "tool.mypy.overrides",
       array: true,
       lines: ["ignore_errors = true", 'module = ["foo.gen.*", "test.*"]'],
     });
+    expect(pyproject.tables).toContainEqual({ name: "tool.pyrefly", lines: ['project-excludes = ["foo/gen", "test"]'] });
     expect(pyproject.tables).toContainEqual({ name: "tool.pyright", lines: ['exclude = ["foo/gen", "test"]'] });
     expect(pyproject.tables).toContainEqual({ name: "tool.ty.src", lines: ['exclude = ["foo/gen", "test"]'] });
   });
@@ -185,28 +189,41 @@ describe("managedPyproject", () => {
       name: "default tests dir",
       options: {},
       module: '"tests.*"',
+      pyreflyDirs: ["testing", "tests"],
       pytest: '["python", "-X", "dev", "-m", "coverage", "run", "-m", "pytest", "--strict", "{posargs:tests}"]',
     },
     {
       name: "custom tests dir",
       options: { testsDir: "test" },
       module: '"test.*"',
+      pyreflyDirs: ["testing", "test"],
       pytest: '["python", "-X", "dev", "-m", "coverage", "run", "-m", "pytest", "--strict", "{posargs:test}"]',
     },
     {
       name: "extra tests dirs",
       options: { testsDir: "test", extraTestsDirs: ["test_custom"] },
       module: '["test.*", "test_custom.*"]',
+      pyreflyDirs: ["testing", "test", "test_custom"],
       pytest:
         '["python", "-X", "dev", "-m", "coverage", "run", "-m", "pytest", "--strict", { replace = "posargs", default = ["test", "test_custom"], extend = true }]',
     },
-  ])("tests and relaxes typing for $name", ({ options, module, pytest }) => {
+  ])("tests and relaxes typing for $name", ({ options, module, pyreflyDirs, pytest }) => {
     const pyproject = managedPyproject({ minVersion: "3.11", name: "foo", license: "MIT", ...options });
     expect(pyproject.tables).toContainEqual({
       name: "tool.mypy.overrides",
       array: true,
       lines: ["disallow_untyped_defs = false", `module = ${module}`],
     });
+    expect(pyproject.tables.filter(({ name }) => name === "tool.pyrefly.sub-config")).toEqual(
+      pyreflyDirs.map((dir) => ({
+        name: "tool.pyrefly.sub-config",
+        array: true,
+        lines: [
+          `matches = "${dir}/**"`,
+          'errors = { implicit-any = "ignore", implicit-any-parameter = "ignore", unannotated-return = "ignore" }',
+        ],
+      })),
+    );
     const runBase = pyproject.tables.find(({ name }) => name === "tool.tox.env_run_base");
     expect(runBase?.lines[0]).toBe(`commands = [\n  ["coverage", "erase"],\n  ${pytest},\n  ["coverage", "report"],\n]`);
   });
