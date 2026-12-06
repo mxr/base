@@ -26,7 +26,7 @@ export interface PreCommitConfigFileOptions extends FileBaseOptions {
   readonly existingRevs?: Record<string, ExistingRev>;
 
   /**
-   * Skip the type checkers (mypy, pyright, ty) on pre-commit.ci, since they
+   * Skip the type checkers (mypy, pyrefly, pyright, ty, zuban) on pre-commit.ci, since they
    * run in a GitHub Actions job instead.
    */
   readonly typeChecksInGithubActions?: boolean;
@@ -92,7 +92,7 @@ export class PreCommitConfigFile extends FileBase {
       // pre-commit.ci's containers don't keep a project's own crate versions in sync
       ...(this.stack.includes(Stack.RUST) ? [{ hooks: ["clippy"], reason: "runs via GHA to avoid keeping deps in-sync here" }] : []),
       ...(this.typeChecksInGithubActions
-        ? [{ hooks: ["mypy", "pyright", "ty"], reason: "venv is too big; runs with github action instead" }]
+        ? [{ hooks: ["mypy", "pyrefly-check", "pyright", "ty", "zuban"], reason: "venv is too big; runs with github action instead" }]
         : []),
     ];
     const ciLines =

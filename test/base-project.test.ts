@@ -757,7 +757,7 @@ describe("BaseProject python packaging", () => {
     });
     const snapshot = Testing.synth(project);
     expect(snapshot[".pre-commit-config.yaml"]).toContain(
-      "ci:\n  skip: [mypy, pyright, ty] # venv is too big; runs with github action instead\n",
+      "ci:\n  skip: [mypy, pyrefly-check, pyright, ty, zuban] # venv is too big; runs with github action instead\n",
     );
     expect(snapshot[".github/workflows/typing.yml"]).toContain("typing-real:");
   });

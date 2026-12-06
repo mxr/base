@@ -94,11 +94,17 @@ describe("buildPreCommitRepos", () => {
     expect(repos.at(-1)).not.toHaveProperty("rev");
   });
 
-  it("includes check-docstring-first and the pyright-pre-commit hook for a python stack", () => {
+  it("includes check-docstring-first and the typing hooks for a python stack", () => {
     const repos = buildPreCommitRepos([Stack.PYTHON]);
     const hooks = repos.find((r) => r.repo === "https://github.com/pre-commit/pre-commit-hooks");
     expect(hooks?.hooks.map((h) => h.id)).toEqual(expect.arrayContaining(["check-docstring-first", "debug-statements"]));
-    expect(repos.map((r) => r.repo)).toContain("https://github.com/mxr/pyright-pre-commit");
+    expect(repos.map((r) => r.repo)).toEqual(
+      expect.arrayContaining([
+        "https://github.com/mxr/pyright-pre-commit",
+        "https://github.com/pyrefly-org/pyrefly-pre-commit",
+        "https://github.com/zubanls/zuban-pre-commit",
+      ]),
+    );
   });
 
   it.each([
