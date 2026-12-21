@@ -3,6 +3,7 @@ import { BANNER } from "../src/banner";
 import { buildPreCommitRepos, mergeRepos, newRepoUrls, readExistingRevs, renderPreCommitConfig } from "../src/pre-commit";
 import { PreCommitConfigFile } from "../src/pre-commit-config-file";
 import { MirrorEngine, Stack } from "../src/stack";
+import { STABLE_PYTHON } from "../src/versions";
 
 describe("readExistingRevs", () => {
   it("maps repo url to rev, skipping local and revless entries", () => {
@@ -261,8 +262,10 @@ describe("renderPreCommitConfig", () => {
     expect(renderPreCommitConfig([Stack.PYTHON])).not.toContain("default_language_version");
   });
 
-  it("pins the doccmd hook to a python it supports, regardless of the default", () => {
-    expect(renderPreCommitConfig([Stack.SQL], "3.11")).toContain("    name: doccmd-sqlfluff\n    language_version: python3.13\n");
+  it("runs the doccmd hook with the stable python, regardless of the default", () => {
+    expect(renderPreCommitConfig([Stack.SQL], "3.11")).toContain(
+      `    name: doccmd-sqlfluff\n    language_version: python${STABLE_PYTHON}\n`,
+    );
   });
 
   it("omits the top-level exclude when empty", () => {
