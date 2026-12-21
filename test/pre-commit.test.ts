@@ -261,6 +261,10 @@ describe("renderPreCommitConfig", () => {
     expect(renderPreCommitConfig([Stack.PYTHON])).not.toContain("default_language_version");
   });
 
+  it("pins the doccmd hook to a python it supports, regardless of the default", () => {
+    expect(renderPreCommitConfig([Stack.SQL], "3.11")).toContain("    name: doccmd-sqlfluff\n    language_version: python3.13\n");
+  });
+
   it("omits the top-level exclude when empty", () => {
     expect(renderPreCommitConfig([], undefined, undefined, [])).toMatch(/^repos:/);
   });

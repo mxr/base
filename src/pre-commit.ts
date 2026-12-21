@@ -24,6 +24,7 @@ export interface PreCommitHook {
   readonly name?: string;
   readonly entry?: string;
   readonly language?: string;
+  readonly languageVersion?: string;
   readonly files?: string;
   readonly passFilenames?: boolean;
   readonly alwaysRun?: boolean;
@@ -127,6 +128,7 @@ const STACK_REPOS: Partial<Record<Stack, PreCommitRepo[]>> = {
         {
           id: "doccmd",
           name: "doccmd-sqlfluff",
+          languageVersion: "python3.13",
           args: ["--no-pad-file", "--language", "sql", "--command", "sqlfluff fix --dialect sqlite"],
           additionalDependencies: ["sqlfluff"],
         },
