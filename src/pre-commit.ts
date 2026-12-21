@@ -1,6 +1,6 @@
 import { Document, isMap, isScalar, isSeq, parseDocument, Scalar, visit } from "yaml";
 import { MirrorEngine, Stack } from "./stack";
-import { SHELLCHECK_VERSION } from "./versions";
+import { SHELLCHECK_VERSION, STABLE_PYTHON } from "./versions";
 import type { OpenapiOptions } from "./base-project";
 
 const INLINE_LIST_MAX_WIDTH = 60;
@@ -24,6 +24,7 @@ export interface PreCommitHook {
   readonly name?: string;
   readonly entry?: string;
   readonly language?: string;
+  readonly languageVersion?: string;
   readonly files?: string;
   readonly passFilenames?: boolean;
   readonly alwaysRun?: boolean;
@@ -127,6 +128,7 @@ const STACK_REPOS: Partial<Record<Stack, PreCommitRepo[]>> = {
         {
           id: "doccmd",
           name: "doccmd-sqlfluff",
+          languageVersion: `python${STABLE_PYTHON}`,
           args: ["--no-pad-file", "--language", "sql", "--command", "sqlfluff fix --dialect sqlite"],
           additionalDependencies: ["sqlfluff"],
         },
