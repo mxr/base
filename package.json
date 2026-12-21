@@ -121,7 +121,7 @@
   },
   "stability": "stable",
   "types": "lib/index.d.ts",
-  "version": "0.0.106",
+  "version": "0.0.107",
   "bundleDependencies": [
     "yaml"
   ]
