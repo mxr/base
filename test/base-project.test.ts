@@ -129,6 +129,7 @@ describe("BaseProject", () => {
     expect(snapshot["postcss.config.mjs"]).toContain("@tailwindcss/postcss");
     expect(snapshot["next.config.ts"]).toContain("useTypeScriptCli");
     expect(snapshot["next.config.ts"]).toContain("agentRules: false");
+    expect(snapshot["next.config.ts"]).toContain("agentUpgrade: false");
     expect(snapshot["vercel.ts"]).toContain("deploymentEnabled");
     expect(snapshot["vercel.ts"]).toContain('mitigate: {\n        action: "deny",');
     expect(snapshot["vercel.json"]).toBeUndefined();
