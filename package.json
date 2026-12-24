@@ -16,6 +16,7 @@
     "@tsconfig/strictest": "^2.0.8",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.2.0",
+    "babel-plugin-istanbul": "file:stubs/babel-plugin-istanbul",
     "constructs": "10.8.1",
     "jest": "^30.4.2",
     "jest-junit": "^17",
@@ -97,6 +98,7 @@
   "main": "lib/index.js",
   "name": "@mxr/base",
   "overrides": {
+    "babel-plugin-istanbul": "$babel-plugin-istanbul",
     "glob": "^15.0.0"
   },
   "peerDependencies": {
