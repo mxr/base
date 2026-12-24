@@ -628,11 +628,6 @@ export class BaseProject extends GitHubProject {
       fs.writeFileSync(gitattributesPath, `# ${BANNER}\n* text=auto eol=lf\n`);
     }
 
-    // biome.json has no projen marker, so projen's cleanup doesn't delete it. Biome would read it instead of .biome.jsonc
-    if (!this.stack.includes(Stack.JAVASCRIPT)) {
-      execFileSync("git", ["rm", "--quiet", "--force", "--ignore-unmatch", "--", "biome.json"], { cwd: this.outdir });
-    }
-
     const gitignorePath = path.join(this.outdir, ".gitignore");
     const ignores = [
       ...(this.stack.includes(Stack.RUST) ? ["/target/"] : []),
