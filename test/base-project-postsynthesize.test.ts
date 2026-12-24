@@ -71,6 +71,32 @@ describe("BaseProject.postSynthesize with a mocked git/pre-commit binary", () =>
     }
   });
 
+  it.each([
+    { name: "replaces biome.json with .biome.jsonc", stack: [], managed: true },
+    { name: "keeps an unmanaged biome.json for a javascript stack", stack: [Stack.JAVASCRIPT], managed: false },
+  ])("$name", ({ stack, managed }) => {
+    const dir = outdir();
+    realChildProcess.execFileSync("git", ["init", "-q"], { cwd: dir });
+    fs.writeFileSync(path.join(dir, "biome.json"), "{}\n");
+    realChildProcess.execFileSync("git", ["add", "biome.json"], { cwd: dir });
+    const project = new BaseProject({ name: "test", stack, outdir: dir });
+
+    execFileSyncMock.mockImplementation((cmd, args) => {
+      if (cmd === "git") {
+        return realChildProcess.execFileSync(cmd, args as string[], { cwd: dir });
+      }
+      return "";
+    });
+
+    project.synth();
+
+    expect(fs.existsSync(path.join(dir, "biome.json"))).toBe(!managed);
+    expect(fs.existsSync(path.join(dir, ".biome.jsonc"))).toBe(managed);
+    if (managed) {
+      expect(fs.readFileSync(path.join(dir, ".biome.jsonc"), "utf-8").split("\n")[0]).toBe(`// ${BANNER}`);
+    }
+  });
+
   it("reruns pre-commit when the first run fails, e.g. from formatter fixes", () => {
     const dir = outdir();
     realChildProcess.execFileSync("git", ["init", "-q"], { cwd: dir });
