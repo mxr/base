@@ -162,8 +162,6 @@ step "synthing via generated .projenrc.js"
 # committed, and restore the repo's own package.json and package-lock.json
 rm -f "$workdir/.npmrc" "$workdir/package.json" "$workdir/package-lock.json" "$workdir/.projenrc.js" "$workdir/.base-yml-override.yml"
 rm -rf "$workdir/node_modules"
-# base used to generate this. Delete this line once every downstream repo has synced
-rm -f "$workdir/.github/mergify.yml"
 if [ -f "$workdir/.package.json.orig" ]; then
 	mv "$workdir/.package.json.orig" "$workdir/package.json"
 fi
