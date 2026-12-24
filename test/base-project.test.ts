@@ -71,11 +71,9 @@ describe("BaseProject", () => {
     expect(snapshot[".github/renovate.jsonc"].packageRules).toContainEqual({ matchDepTypes: ["peerDependencies"], rangeStrategy: "bump" });
   });
 
-  it("writes the mergify and renovate config", () => {
+  it("writes the renovate config", () => {
     const project = new BaseProject({ name: "test", stack: [] });
     const snapshot = Testing.synth(project);
-    expect(snapshot[".github/mergify.yml"]).toContain("renovate[bot]");
-    expect(snapshot[".github/mergify.yml"]).toContain("author=mxr-base-sync[bot]");
     expect(snapshot[".github/renovate.jsonc"]).toMatchObject({
       commitMessagePrefix: "[renovate]",
       lockFileMaintenance: { commitMessageAction: "lockfile maintenance", enabled: true, schedule: ["* 22-23 * * 1"] },
@@ -86,22 +84,6 @@ describe("BaseProject", () => {
       matchDatasources: ["github-runners"],
       minimumReleaseAgeBehaviour: "timestamp-optional",
     });
-  });
-
-  it("appends opt.mergify.extras.rules after base's own", () => {
-    const project = new BaseProject({
-      name: "test",
-      stack: [],
-      opt: {
-        mergify: {
-          extras: { rules: [{ name: "automatic merge for spec updates", conditions: ["author=github-actions[bot]", "title~=^Update"] }] },
-        },
-      },
-    });
-    const snapshot = Testing.synth(project);
-    expect(snapshot[".github/mergify.yml"]).toMatch(
-      /author=mxr-base-sync\[bot\]\n {2}actions:\n {4}merge:\n {6}method: squash\n- name: automatic merge for spec updates\n {2}conditions:\n {2}- author=github-actions\[bot\]\n {2}- title~=\^Update\n {2}actions:\n {4}merge:\n {6}method: squash$/,
-    );
   });
 
   it("renders opt.preCommit.exclude as the top-level exclude", () => {

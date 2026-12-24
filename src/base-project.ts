@@ -221,34 +221,6 @@ export interface PreCommitOptions {
   readonly exclude?: string[];
 }
 
-export interface MergifyRule {
-  /**
-   * The rule's `name`.
-   */
-  readonly name: string;
-
-  /**
-   * The rule's `conditions`, such as `author=github-actions[bot]`.
-   */
-  readonly conditions: string[];
-}
-
-export interface MergifyOptions {
-  /**
-   * Config beyond base's own.
-   */
-  readonly extras?: MergifyExtrasOptions;
-}
-
-export interface MergifyExtrasOptions {
-  /**
-   * Squash-merge rules added after base's own rules for pre-commit.ci,
-   * renovate, and base updates. Use them for PRs that the repo's own workflows
-   * open.
-   */
-  readonly rules?: MergifyRule[];
-}
-
 export interface BaseProjectOpt {
   /**
    * Options for `Stack.MIRROR`. Required when that stack is present.
@@ -274,11 +246,6 @@ export interface BaseProjectOpt {
    * Options for `.pre-commit-config.yaml`, for any stack.
    */
   readonly preCommit?: PreCommitOptions;
-
-  /**
-   * Options for `.github/mergify.yml`, for any stack.
-   */
-  readonly mergify?: MergifyOptions;
 }
 
 export interface BaseProjectOptions extends GitHubProjectOptions {
@@ -300,7 +267,7 @@ export interface BaseProjectOptions extends GitHubProjectOptions {
 /**
  * Projen external project type for mxr's personal repos. Generates
  * pre-commit hooks, workflows, and tool config for each stack, a LICENSE
- * picked by stack, and shared mergify and renovate config.
+ * picked by stack, and shared renovate config.
  *
  * See https://projen.io/docs/custom/custom-projects.
  */
@@ -481,37 +448,6 @@ export class BaseProject extends GitHubProject {
           "    ignore:",
           '    - reusable workflow call "\\$/.+" at "uses" is not following the format',
           '    - specifying action "\\$/.+" in invalid format because ref is missing',
-        ],
-      });
-    }
-
-    if (this.github) {
-      // projen's Mergify component only writes root `.mergify.yml`, so write `.github/mergify.yml` directly.
-      // pre-commit ci won't automerge on its own: https://github.com/pre-commit-ci/issues/issues/48
-      const mergifyRules: MergifyRule[] = [
-        {
-          name: "automatic merge for pre-commit ci updates",
-          conditions: ["author=pre-commit-ci[bot]", "title=[pre-commit.ci] pre-commit autoupdate"],
-        },
-        { name: "automatic merge for renovate updates", conditions: ["author=renovate[bot]"] },
-        { name: "automatic merge for base updates", conditions: ["author=mxr-base-sync[bot]"] },
-        ...(options.opt?.mergify?.extras?.rules ?? []),
-      ];
-      new TextFile(this, ".github/mergify.yml", {
-        marker: false,
-        committed: true,
-        lines: [
-          `# ${BANNER}`,
-          "",
-          "pull_request_rules:",
-          ...mergifyRules.flatMap(({ name, conditions }) => [
-            `- name: ${name}`,
-            "  conditions:",
-            ...conditions.map((condition) => `  - ${condition}`),
-            "  actions:",
-            "    merge:",
-            "      method: squash",
-          ]),
         ],
       });
     }

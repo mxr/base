@@ -2,7 +2,7 @@
 
 A [projen](https://github.com/projen/projen) external project type that keeps the shared tooling in my personal repos in
 sync. Each repo commits one file, `.github/base.yml`, that lists its stacks. base generates the rest: pre-commit hooks,
-CI and release workflows, linter config, and Renovate and Mergify config.
+CI and release workflows, linter config, and Renovate config.
 
 ## How a sync works
 
@@ -16,7 +16,7 @@ sequenceDiagram
     participant Base as mxr/base
     participant Packages as GitHub Packages
     participant Repo as Downstream repo
-    participant Mergify
+    participant Cron as mxr/workflows cron
     You->>Base: push tag vX.Y.Z
     Base->>Packages: publish @mxr/base
     Base->>Base: list repos with .github/base.yml
@@ -25,7 +25,7 @@ sequenceDiagram
         Base->>Base: write .projenrc.js from base.yml and synth
         alt files changed
             Base->>Repo: push base-update branch, open or update PR
-            Mergify->>Repo: squash-merge PR
+            Cron->>Repo: enable auto-merge on PR
         end
     end
 ```
@@ -84,8 +84,7 @@ Some stacks imply others. For example, `python` also turns on `toml`, `github-ac
 | `toml`           |                                       | tombi hook                                                                                          |
 | `typescript`     | `github-actions`, `gitignore`         | `biome.json`, `.gitignore`, `.gitattributes`, and a build and test `main.yml` for a jsii library    |
 
-Every repo also gets the default hooks (pre-commit-hooks, pretty-format-yaml, and biome), `.github/renovate.jsonc`, and
-`.github/mergify.yml`.
+Every repo also gets the default hooks (pre-commit-hooks, pretty-format-yaml, and biome) and `.github/renovate.jsonc`.
 
 The generated release workflows create a GitHub release for each pushed tag. A tag with anything after `vX.Y.Z`, such as
 `v2.0.0rc1` or `v2.0.0-rc.1`, becomes a prerelease.
@@ -116,7 +115,6 @@ All options are optional unless the description says so.
 | `opt.openapi.generate-args`                    | `openapi-generator-cli generate` args after `-i <spec>`. When set, a hook regenerates code from the spec.                |
 | `opt.github-actions.custom-managers`           | Renovate custom manager presets, such as `github-actions-versions`.                                                      |
 | `opt.pre-commit.exclude`                       | Regexes for the top-level `exclude` in `.pre-commit-config.yaml`.                                                        |
-| `opt.mergify.extras.rules`                     | More squash-merge rules, each with a `name` and `conditions`.                                                            |
 
 [`src/base-project.ts`](src/base-project.ts) documents every option.
 
