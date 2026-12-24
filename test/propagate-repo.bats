@@ -196,6 +196,13 @@ propagate() {
 	[ "$("$REAL_GIT" -C "$REMOTE" diff --name-only main base-update)" = generated.txt ]
 }
 
+@test "deletes the mergify config that base used to generate" {
+	make_remote "stack: [sql]" .github/mergify.yml "pull_request_rules: []"
+	propagate DRY_RUN=false
+	[ "$status" -eq 0 ]
+	[ "$("$REAL_GIT" -C "$REMOTE" diff --name-status main base-update)" = "$(printf 'D\t.github/mergify.yml')" ]
+}
+
 @test "opens a PR when none exists" {
 	make_remote "stack: [sql]"
 	propagate SYNTH_OUTPUT=synthesized DRY_RUN=false
