@@ -346,11 +346,11 @@ export class BaseProject extends GitHubProject {
 
     if (!isJavascript) {
       const biomeResource = isFrontend
-        ? "frontend/biome.json"
+        ? "frontend/.biome.jsonc"
         : this.stack.includes(Stack.TYPESCRIPT)
-          ? "typescript/biome.json"
-          : "default/biome.json";
-      new TextFile(this, "biome.json", { lines: readResource(biomeResource).split("\n") });
+          ? "typescript/.biome.jsonc"
+          : "default/.biome.jsonc";
+      new TextFile(this, ".biome.jsonc", { marker: false, lines: [`// ${BANNER}`, ...readResource(biomeResource).split("\n")] });
     }
 
     const mirror = this.stack.includes(Stack.MIRROR) ? options.opt?.mirror : undefined;
@@ -626,6 +626,11 @@ export class BaseProject extends GitHubProject {
     fs.rmSync(path.join(this.outdir, ".projen"), { recursive: true, force: true });
     if (this.stack.includes(Stack.TYPESCRIPT)) {
       fs.writeFileSync(gitattributesPath, `# ${BANNER}\n* text=auto eol=lf\n`);
+    }
+
+    // biome.json has no projen marker, so projen's cleanup doesn't delete it. Biome would read it instead of .biome.jsonc
+    if (!this.stack.includes(Stack.JAVASCRIPT)) {
+      execFileSync("git", ["rm", "--quiet", "--force", "--ignore-unmatch", "--", "biome.json"], { cwd: this.outdir });
     }
 
     const gitignorePath = path.join(this.outdir, ".gitignore");

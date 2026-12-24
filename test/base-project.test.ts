@@ -25,11 +25,11 @@ const PY312_ENVS = JSON.stringify([
 ]).replaceAll(",", ", ");
 
 describe("BaseProject", () => {
-  it("uses MIT for a non-frontend stack, and still adds biome.json", () => {
+  it("uses MIT for a non-frontend stack, and still adds .biome.jsonc", () => {
     const project = new BaseProject({ name: "test", stack: [Stack.PYTHON], opt: { python: { minVersion: "3.11" } } });
     const snapshot = Testing.synth(project);
     expect(snapshot["LICENSE"]).toContain("Permission is hereby granted, free of charge");
-    expect(snapshot["biome.json"].$schema).toMatch(/^https:\/\/biomejs\.dev\/schemas\/\d+\.\d+\.\d+\/schema\.json$/);
+    expect(snapshot[".biome.jsonc"].$schema).toMatch(/^https:\/\/biomejs\.dev\/schemas\/\d+\.\d+\.\d+\/schema\.json$/);
   });
 
   it("throws without opt.python.minVersion for a python stack", () => {
@@ -42,27 +42,27 @@ describe("BaseProject", () => {
     expect(snapshot[".pre-commit-config.yaml"]).toContain("default_language_version:\n  python: python3.11\n");
   });
 
-  it("uses AGPL-3.0-or-later and adds a frontend-specific biome.json for a frontend stack", () => {
+  it("uses AGPL-3.0-or-later and adds a frontend-specific .biome.jsonc for a frontend stack", () => {
     const project = new BaseProject({ name: "test", stack: [Stack.FRONTEND] });
     const snapshot = Testing.synth(project);
     expect(snapshot["LICENSE"]).toContain("GNU AFFERO GENERAL PUBLIC LICENSE");
-    expect(snapshot["biome.json"].$schema).toMatch(/^https:\/\/biomejs\.dev\/schemas\/\d+\.\d+\.\d+\/schema\.json$/);
-    expect(snapshot["biome.json"].css.parser.tailwindDirectives).toBe(true);
-    expect(snapshot["biome.json"].linter.rules.style.useImportType.options.style).toBe("separatedType");
+    expect(snapshot[".biome.jsonc"].$schema).toMatch(/^https:\/\/biomejs\.dev\/schemas\/\d+\.\d+\.\d+\/schema\.json$/);
+    expect(snapshot[".biome.jsonc"].css.parser.tailwindDirectives).toBe(true);
+    expect(snapshot[".biome.jsonc"].linter.rules.style.useImportType.options.style).toBe("separatedType");
   });
 
-  it("uses AGPL-3.0-or-later for a javascript stack, but does not manage biome.json", () => {
+  it("uses AGPL-3.0-or-later for a javascript stack, but does not manage .biome.jsonc", () => {
     const project = new BaseProject({ name: "test", stack: [Stack.JAVASCRIPT] });
     const snapshot = Testing.synth(project);
     expect(snapshot["LICENSE"]).toContain("GNU AFFERO GENERAL PUBLIC LICENSE");
-    expect(snapshot["biome.json"]).toBeUndefined();
+    expect(snapshot[".biome.jsonc"]).toBeUndefined();
   });
 
-  it("uses MIT and adds a typescript-specific biome.json and renovate rules for a typescript stack", () => {
+  it("uses MIT and adds a typescript-specific .biome.jsonc and renovate rules for a typescript stack", () => {
     const project = new BaseProject({ name: "test", stack: [Stack.TYPESCRIPT] });
     const snapshot = Testing.synth(project);
     expect(snapshot["LICENSE"]).toContain("Permission is hereby granted, free of charge");
-    expect(snapshot["biome.json"].files.includes).toContain("!**/src/resources");
+    expect(snapshot[".biome.jsonc"].files.includes).toContain("!**/src/resources");
     expect(snapshot[".github/renovate.jsonc"].packageRules).toContainEqual({
       enabled: false,
       matchPackageNames: ["typescript"],
