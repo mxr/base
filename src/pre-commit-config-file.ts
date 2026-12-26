@@ -37,11 +37,11 @@ export interface PreCommitConfigFileOptions extends FileBaseOptions {
   readonly exclude?: string[];
 
   /**
-   * The arbitre hook's pins, from package name to version, in the downstream
-   * repo's current `.pre-commit-config.yaml`. A re-synth keeps them instead of
-   * resetting them to the defaults.
+   * The arbitre hook's shellcheck-py version in the downstream repo's
+   * current `.pre-commit-config.yaml`. A re-synth keeps it instead of
+   * resetting it to the default.
    */
-  readonly arbitrePins?: Record<string, string>;
+  readonly shellcheckVersion?: string;
 
   /**
    * Options for `Stack.OPENAPI`'s hooks.
@@ -64,7 +64,7 @@ export class PreCommitConfigFile extends FileBase {
   private readonly existingRevs: ReadonlyMap<string, ExistingRev>;
   private readonly typeChecksInGithubActions: boolean;
   private readonly exclude: string[];
-  private readonly arbitrePins: Readonly<Record<string, string>>;
+  private readonly shellcheckVersion: string | undefined;
   private readonly openapi: OpenapiOptions | undefined;
   private readonly mirrorEngine: MirrorEngine | undefined;
 
@@ -81,7 +81,7 @@ export class PreCommitConfigFile extends FileBase {
     this.existingRevs = new Map(Object.entries(options.existingRevs ?? {}));
     this.typeChecksInGithubActions = options.typeChecksInGithubActions ?? false;
     this.exclude = options.exclude ?? [];
-    this.arbitrePins = options.arbitrePins ?? {};
+    this.shellcheckVersion = options.shellcheckVersion;
     this.openapi = options.openapi;
     this.mirrorEngine = options.mirrorEngine;
     this.newRepoUrls = newRepoUrls(this.stack, this.existingRevs, this.openapi);
@@ -108,7 +108,7 @@ export class PreCommitConfigFile extends FileBase {
         this.pythonMinVersion,
         this.existingRevs,
         this.exclude,
-        this.arbitrePins,
+        this.shellcheckVersion,
         this.openapi,
         this.mirrorEngine,
       ),

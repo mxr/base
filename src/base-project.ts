@@ -7,7 +7,7 @@ import { BANNER } from "./banner";
 import { firstCommitYear } from "./git";
 import { mainWorkflow, readResource } from "./main-workflow";
 import { lockstepBumpWorkflow } from "./mirror";
-import { expandStacks, readExistingArbitrePins, readExistingRevs } from "./pre-commit";
+import { expandStacks, readExistingRevs, readExistingShellcheckVersion } from "./pre-commit";
 import { PreCommitConfigFile } from "./pre-commit-config-file";
 import { mergePyproject, sqlfluffTables } from "./pyproject";
 import { HOME_ASSISTANT_PYTHON, homeAssistantValidateWorkflow, managedPyproject, pythonToxEnvs, toxEnv, typingWorkflow } from "./python";
@@ -325,7 +325,7 @@ export class BaseProject extends GitHubProject {
     const existingPreCommitConfigPath = path.join(this.outdir, ".pre-commit-config.yaml");
     const existingPreCommitConfig = fs.existsSync(existingPreCommitConfigPath) ? fs.readFileSync(existingPreCommitConfigPath, "utf-8") : "";
     const existingRevs = readExistingRevs(existingPreCommitConfig);
-    const arbitrePins = readExistingArbitrePins(existingPreCommitConfig);
+    const shellcheckVersion = readExistingShellcheckVersion(existingPreCommitConfig);
 
     const openapi = options.opt?.openapi;
     if (this.stack.includes(Stack.OPENAPI) && !openapi) {
@@ -338,7 +338,7 @@ export class BaseProject extends GitHubProject {
       existingRevs: Object.fromEntries(existingRevs),
       typeChecksInGithubActions: runTypeChecksInGithubActions,
       ...(options.opt?.preCommit?.exclude ? { exclude: options.opt.preCommit.exclude } : {}),
-      arbitrePins,
+      ...(shellcheckVersion ? { shellcheckVersion } : {}),
       ...(openapi ? { openapi } : {}),
       ...(options.opt?.mirror?.engine ? { mirrorEngine: options.opt.mirror.engine } : {}),
     });
@@ -470,13 +470,14 @@ export class BaseProject extends GitHubProject {
             },
           ]
         : []),
-      // the arbitre hook's pins. renovate's pre-commit manager is off by default
+      // the arbitre hook's shellcheck-py pin, which renovate's pre-commit manager doesn't bump
       ...(expandStacks(this.stack).includes(Stack.GITHUB_ACTIONS)
         ? [
             {
               customType: "regex",
               managerFilePatterns: ["/^\\.pre-commit-config\\.yaml$/"],
-              matchStrings: ["\\b(?<depName>arbitre|shellcheck-py)==(?<currentValue>[^\\s,\\]]+)"],
+              matchStrings: ["shellcheck-py==(?<currentValue>[^\\s,\\]]+)"],
+              depNameTemplate: "shellcheck-py",
               datasourceTemplate: "pypi",
             },
           ]

@@ -1,11 +1,11 @@
 import { Document, isMap, isScalar, isSeq, parseDocument, Scalar, visit } from "yaml";
 import { MirrorEngine, Stack } from "./stack";
-import { ARBITRE_VERSION, SHELLCHECK_PY_VERSION, STABLE_PYTHON } from "./versions";
+import { SHELLCHECK_PY_VERSION, STABLE_PYTHON } from "./versions";
 import type { OpenapiOptions } from "./base-project";
 
 const INLINE_LIST_MAX_WIDTH = 60;
 
-const ARBITRE_PIN_RE = /\b(arbitre|shellcheck-py)==([^\s,\]]+)/g;
+const SHELLCHECK_PIN_RE = /shellcheck-py==([^\s,\]]+)/;
 
 /**
  * Field names are camelCase here and render as snake_case keys in
@@ -177,19 +177,13 @@ const STACK_REPOS: Partial<Record<Stack, PreCommitRepo[]>> = {
       hooks: [{ id: "zizmor", args: ["--no-progress", "--fix"] }],
     },
     {
-      // arbitre publishes no pre-commit hooks: https://arbitre.jdx.dev/hooks#pre-commit
-      repo: "local",
+      repo: "https://github.com/mxr/mirrors-arbitre",
       hooks: [
         {
           id: "arbitre",
-          name: "arbitre",
-          entry: "arbitre",
-          language: "python",
-          types: ["yaml"],
-          files: "^(\\.github/workflows/|\\.github/dependabot\\.ya?ml$|(.*/)?action\\.ya?ml$)",
           // the other profiles add security and policy rules. zizmor covers security
-          args: ["--profile=correctness"],
-          additionalDependencies: [`arbitre==${ARBITRE_VERSION}`, `shellcheck-py==${SHELLCHECK_PY_VERSION}`],
+          args: ["--profile=correctness", "--fix"],
+          additionalDependencies: [`shellcheck-py==${SHELLCHECK_PY_VERSION}`],
         },
       ],
     },
@@ -292,12 +286,11 @@ export function readExistingRevs(configYaml: string): Map<string, ExistingRev> {
 }
 
 /**
- * The arbitre hook's pins, from package name to version, in a downstream
- * repo's current `.pre-commit-config.yaml`. The repo's renovate bumps them, so
- * a re-synth keeps them.
+ * The arbitre hook's shellcheck-py pin from a downstream repo's current
+ * `.pre-commit-config.yaml`. The repo's renovate bumps it, so a re-synth keeps it.
  */
-export function readExistingArbitrePins(configYaml: string): Record<string, string> {
-  return Object.fromEntries([...configYaml.matchAll(ARBITRE_PIN_RE)].map(([, name, version]) => [name, version]));
+export function readExistingShellcheckVersion(configYaml: string): string | undefined {
+  return SHELLCHECK_PIN_RE.exec(configYaml)?.[1];
 }
 
 /**
@@ -308,6 +301,9 @@ export function readExistingArbitrePins(configYaml: string): Record<string, stri
  * touch a hook that's already pinned. A newly added repo gets the `v0.0.0`
  * placeholder. `pre-commit autoupdate --freeze` matches repos by URL, so the
  * placeholder text doesn't matter, only that autoupdate resolves it.
+ *
+ * TODO: all `repo: local` entries merge into one block, which is wrong if two
+ * distinct local entries ever exist. Today there is one, biome-schema-version.
  */
 export function mergeRepos(entries: PreCommitRepo[], existingRevs?: ReadonlyMap<string, ExistingRev>): PreCommitRepo[] {
   const hooksByRepo = new Map<string, PreCommitHook[]>();
@@ -406,7 +402,7 @@ export function renderPreCommitConfig(
   pythonMinVersion?: string,
   existingRevs?: ReadonlyMap<string, ExistingRev>,
   exclude?: readonly string[],
-  arbitrePins?: Readonly<Record<string, string>>,
+  shellcheckVersion?: string,
   openapi?: OpenapiOptions,
   mirrorEngine?: MirrorEngine,
 ): string {
@@ -438,14 +434,7 @@ export function renderPreCommitConfig(
       }
     },
     Pair(_, pair) {
-      // a bare command, such as `arbitre`, stays inline
-      if (
-        isScalar(pair.key) &&
-        pair.key.value === "entry" &&
-        isScalar(pair.value) &&
-        typeof pair.value.value === "string" &&
-        pair.value.value.includes(" ")
-      ) {
+      if (isScalar(pair.key) && pair.key.value === "entry" && isScalar(pair.value) && typeof pair.value.value === "string") {
         pair.value.type = Scalar.BLOCK_LITERAL;
       }
     },
@@ -457,5 +446,5 @@ export function renderPreCommitConfig(
   return doc
     .toString({ indentSeq: false, lineWidth: 0, flowCollectionPadding: false })
     .replace(/^(\s*rev: \S+) # /gm, "$1  # ")
-    .replace(ARBITRE_PIN_RE, (pin, name: string) => (arbitrePins?.[name] ? `${name}==${arbitrePins[name]}` : pin));
+    .replace(SHELLCHECK_PIN_RE, (pin) => (shellcheckVersion ? `shellcheck-py==${shellcheckVersion}` : pin));
 }
