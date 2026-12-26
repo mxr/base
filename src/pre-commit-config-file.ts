@@ -37,11 +37,11 @@ export interface PreCommitConfigFileOptions extends FileBaseOptions {
   readonly exclude?: string[];
 
   /**
-   * The actionlint hook's go-shellcheck version in the downstream repo's
-   * current `.pre-commit-config.yaml`. A re-synth keeps it instead of
-   * resetting it to the default.
+   * The arbitre hook's pins, from package name to version, in the downstream
+   * repo's current `.pre-commit-config.yaml`. A re-synth keeps them instead of
+   * resetting them to the defaults.
    */
-  readonly shellcheckVersion?: string;
+  readonly arbitrePins?: Record<string, string>;
 
   /**
    * Options for `Stack.OPENAPI`'s hooks.
@@ -64,7 +64,7 @@ export class PreCommitConfigFile extends FileBase {
   private readonly existingRevs: ReadonlyMap<string, ExistingRev>;
   private readonly typeChecksInGithubActions: boolean;
   private readonly exclude: string[];
-  private readonly shellcheckVersion: string | undefined;
+  private readonly arbitrePins: Readonly<Record<string, string>>;
   private readonly openapi: OpenapiOptions | undefined;
   private readonly mirrorEngine: MirrorEngine | undefined;
 
@@ -81,7 +81,7 @@ export class PreCommitConfigFile extends FileBase {
     this.existingRevs = new Map(Object.entries(options.existingRevs ?? {}));
     this.typeChecksInGithubActions = options.typeChecksInGithubActions ?? false;
     this.exclude = options.exclude ?? [];
-    this.shellcheckVersion = options.shellcheckVersion;
+    this.arbitrePins = options.arbitrePins ?? {};
     this.openapi = options.openapi;
     this.mirrorEngine = options.mirrorEngine;
     this.newRepoUrls = newRepoUrls(this.stack, this.existingRevs, this.openapi);
@@ -108,7 +108,7 @@ export class PreCommitConfigFile extends FileBase {
         this.pythonMinVersion,
         this.existingRevs,
         this.exclude,
-        this.shellcheckVersion,
+        this.arbitrePins,
         this.openapi,
         this.mirrorEngine,
       ),

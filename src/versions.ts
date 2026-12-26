@@ -23,11 +23,6 @@ export const BATS_VERSION = "1.14.0";
 // renovate: datasource=github-tags depName=python/cpython extractVersion=^v(?<version>\d+\.\d+)\.0b1$
 export const LATEST_PYTHON = "3.15";
 
-// go
-
-// Only new repos get this version: each repo's renovate bumps the actionlint hook's pin in its `.pre-commit-config.yaml`, and synth keeps it.
-export const SHELLCHECK_VERSION = "v0.11.1";
-
 // npm
 
 // Vercel is pinned here instead of as a downstream devDependency, which Vercel ignores and warns about during builds.
@@ -36,6 +31,11 @@ export const VERCEL_VERSION = "69.1.0";
 
 // pypi
 
+// Only new repos get the arbitre and shellcheck-py versions: each repo's renovate bumps the arbitre hook's pins in its `.pre-commit-config.yaml`, and synth keeps them.
+// renovate: datasource=pypi depName=arbitre
+export const ARBITRE_VERSION = "3.1.0";
+// renovate: datasource=pypi depName=shellcheck-py
+export const SHELLCHECK_PY_VERSION = "0.12.0.1";
 // renovate: datasource=pypi depName=build
 export const BUILD_VERSION = "1.6.1";
 // renovate: datasource=pypi depName=pre-commit-mirror-maker

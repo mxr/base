@@ -72,7 +72,7 @@ Some stacks imply others. For example, `python` also turns on `toml`, `github-ac
 | Stack            | Implies                               | Generates                                                                                           |
 | ---------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `frontend`       | `github-actions`, `gitignore`         | Next.js and Vercel config, CI and release workflows                                                 |
-| `github-actions` |                                       | zizmor and actionlint hooks, `.github/actionlint.yml`                                               |
+| `github-actions` |                                       | zizmor and arbitre hooks                                                                            |
 | `gitignore`      |                                       | gitignore-tidy hook                                                                                 |
 | `javascript`     | `github-actions`                      | Browser JavaScript without Next.js. No `.biome.jsonc`                                               |
 | `mirror`         | `github-actions`                      | pre-commit-mirror-maker workflow, or with the `lockstep` engine a version bump workflow             |

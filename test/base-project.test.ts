@@ -8,10 +8,11 @@ import { BANNER } from "../src/banner";
 import { BaseProject } from "../src/base-project";
 import { MirrorEngine, MirrorRegistry, PythonPackaging, RenovateCustomManager, Stack } from "../src/stack";
 import {
+  ARBITRE_VERSION,
   LATEST_PYTHON,
   PRE_COMMIT_UV_VERSION,
   PRE_COMMIT_VERSION,
-  SHELLCHECK_VERSION,
+  SHELLCHECK_PY_VERSION,
   STABLE_PYTHON,
   TOX_UV_VERSION,
   TOX_VERSION,
@@ -155,10 +156,10 @@ describe("BaseProject", () => {
     expect(snapshot[".github/renovate.jsonc"].extends).toContain("customManagers:githubActionsVersions");
   });
 
-  it("includes actionlint and zizmor pre-commit hooks for a frontend stack", () => {
+  it("includes arbitre and zizmor pre-commit hooks for a frontend stack", () => {
     const project = new BaseProject({ name: "test", stack: [Stack.FRONTEND] });
     const snapshot = Testing.synth(project);
-    expect(snapshot[".pre-commit-config.yaml"]).toContain("actionlint");
+    expect(snapshot[".pre-commit-config.yaml"]).toContain("id: arbitre");
     expect(snapshot[".pre-commit-config.yaml"]).toContain("zizmor");
   });
 
@@ -167,15 +168,9 @@ describe("BaseProject", () => {
     { name: "rust (implies github-actions)", stack: [Stack.RUST], expected: true },
     { name: "shell (implies github-actions)", stack: [Stack.SHELL], expected: true },
     { name: "toml", stack: [Stack.TOML], expected: false },
-  ])("writes .github/actionlint.yml only when github actions is in the stack: $name", ({ stack, expected }) => {
+  ])("adds the arbitre hook only when github actions is in the stack: $name", ({ stack, expected }) => {
     const snapshot = Testing.synth(new BaseProject({ name: "test", stack }));
-    if (expected) {
-      expect(snapshot[".github/actionlint.yml"]).toContain("self-hosted-runner:\n  labels:\n  - ubuntu-26.04");
-      expect(snapshot[".github/actionlint.yml"]).toContain('- reusable workflow call "\\$/.+" at "uses" is not following the format');
-      expect(snapshot[".github/actionlint.yml"]).toContain('- specifying action "\\$/.+" in invalid format because ref is missing');
-    } else {
-      expect(snapshot[".github/actionlint.yml"]).toBeUndefined();
-    }
+    expect(snapshot[".pre-commit-config.yaml"].includes("  - id: arbitre\n    name: arbitre\n    entry: arbitre\n")).toBe(expected);
   });
 
   it("writes a pre-commit config", () => {
@@ -290,34 +285,35 @@ describe("BaseProject", () => {
   });
 
   it.each([
-    { name: "the default shellcheck version for a new repo", existing: undefined, expected: SHELLCHECK_VERSION },
+    { name: "the default versions for a new repo", existing: undefined, arbitre: ARBITRE_VERSION, shellcheck: SHELLCHECK_PY_VERSION },
     {
-      name: "the existing shellcheck version",
+      name: "the existing versions",
+      existing: "repos:\n- repo: local\n  hooks:\n  - id: arbitre\n    additional_dependencies: [arbitre==9.8.7, shellcheck-py==9.8.7.6]\n",
+      arbitre: "9.8.7",
+      shellcheck: "9.8.7.6",
+    },
+    {
+      name: "the default versions over an actionlint hook",
       existing:
         "repos:\n- repo: https://github.com/rhysd/actionlint\n  rev: v1.0.0\n  hooks:\n  - id: actionlint\n    additional_dependencies: [github.com/wasilibs/go-shellcheck/cmd/shellcheck@v9.8.7]\n",
-      expected: "v9.8.7",
+      arbitre: ARBITRE_VERSION,
+      shellcheck: SHELLCHECK_PY_VERSION,
     },
-    {
-      name: "the default shellcheck version over an unpinned @latest",
-      existing:
-        "repos:\n- repo: https://github.com/rhysd/actionlint\n  rev: v1.0.0\n  hooks:\n  - id: actionlint\n    additional_dependencies: [github.com/wasilibs/go-shellcheck/cmd/shellcheck@latest]\n",
-      expected: SHELLCHECK_VERSION,
-    },
-  ])("pins the actionlint hook's shellcheck to $name, which renovate bumps", ({ existing, expected }) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "base-projen-shellcheck-"));
+  ])("pins the arbitre hook to $name, which renovate bumps", ({ existing, arbitre, shellcheck }) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "base-projen-arbitre-"));
     if (existing) {
       fs.writeFileSync(path.join(dir, ".pre-commit-config.yaml"), existing);
     }
     const snapshot = Testing.synth(new BaseProject({ name: "test", stack: [Stack.GITHUB_ACTIONS], outdir: dir }));
     const manager = snapshot[".github/renovate.jsonc"].customManagers.find(
-      (m: { datasourceTemplate?: string }) => m.datasourceTemplate === "go",
+      (m: { datasourceTemplate?: string }) => m.datasourceTemplate === "pypi",
     );
-    expect(manager).toMatchObject({
-      managerFilePatterns: ["/^\\.pre-commit-config\\.yaml$/"],
-      depNameTemplate: "github.com/wasilibs/go-shellcheck",
-    });
+    expect(manager).toMatchObject({ managerFilePatterns: ["/^\\.pre-commit-config\\.yaml$/"] });
     const matches = [...snapshot[".pre-commit-config.yaml"].matchAll(new RegExp(manager.matchStrings[0], "g"))];
-    expect(matches.map((match) => match.groups?.currentValue)).toEqual([expected]);
+    expect(matches.map((match) => [match.groups?.depName, match.groups?.currentValue])).toEqual([
+      ["arbitre", arbitre],
+      ["shellcheck-py", shellcheck],
+    ]);
 
     const nonGithubActions = Testing.synth(new BaseProject({ name: "test", stack: [Stack.TOML] }));
     expect(nonGithubActions[".github/renovate.jsonc"].customManagers).toBeUndefined();
@@ -540,10 +536,10 @@ describe("BaseProject mirror stack", () => {
     expect(snapshot[".github/workflows/main.yml"]).toContain("pre-commit-mirror . --files-regex '(^|/)(openapi|.*[.](json|ya?ml))$'");
   });
 
-  it("includes actionlint and zizmor pre-commit hooks for a mirror stack", () => {
+  it("includes arbitre and zizmor pre-commit hooks for a mirror stack", () => {
     const project = new BaseProject({ name: "test", stack: [Stack.MIRROR], opt: { mirror } });
     const snapshot = Testing.synth(project);
-    expect(snapshot[".pre-commit-config.yaml"]).toContain("actionlint");
+    expect(snapshot[".pre-commit-config.yaml"]).toContain("id: arbitre");
     expect(snapshot[".pre-commit-config.yaml"]).toContain("zizmor");
   });
 

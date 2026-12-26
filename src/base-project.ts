@@ -7,7 +7,7 @@ import { BANNER } from "./banner";
 import { firstCommitYear } from "./git";
 import { mainWorkflow, readResource } from "./main-workflow";
 import { lockstepBumpWorkflow } from "./mirror";
-import { expandStacks, readExistingRevs, readExistingShellcheckVersion } from "./pre-commit";
+import { expandStacks, readExistingArbitrePins, readExistingRevs } from "./pre-commit";
 import { PreCommitConfigFile } from "./pre-commit-config-file";
 import { mergePyproject, sqlfluffTables } from "./pyproject";
 import { HOME_ASSISTANT_PYTHON, homeAssistantValidateWorkflow, managedPyproject, pythonToxEnvs, toxEnv, typingWorkflow } from "./python";
@@ -26,7 +26,7 @@ import {
   VERCEL_VERSION,
   ZSH_VERSION,
 } from "./versions";
-import { applyExistingActionRefs, RUNNER, readExistingActionRefs } from "./workflow-actions";
+import { applyExistingActionRefs, readExistingActionRefs } from "./workflow-actions";
 import type { GitHubProjectOptions } from "projen/lib/github";
 import type { ManagedTable } from "./pyproject";
 import type { MirrorRegistry } from "./stack";
@@ -325,7 +325,7 @@ export class BaseProject extends GitHubProject {
     const existingPreCommitConfigPath = path.join(this.outdir, ".pre-commit-config.yaml");
     const existingPreCommitConfig = fs.existsSync(existingPreCommitConfigPath) ? fs.readFileSync(existingPreCommitConfigPath, "utf-8") : "";
     const existingRevs = readExistingRevs(existingPreCommitConfig);
-    const shellcheckVersion = readExistingShellcheckVersion(existingPreCommitConfig);
+    const arbitrePins = readExistingArbitrePins(existingPreCommitConfig);
 
     const openapi = options.opt?.openapi;
     if (this.stack.includes(Stack.OPENAPI) && !openapi) {
@@ -338,7 +338,7 @@ export class BaseProject extends GitHubProject {
       existingRevs: Object.fromEntries(existingRevs),
       typeChecksInGithubActions: runTypeChecksInGithubActions,
       ...(options.opt?.preCommit?.exclude ? { exclude: options.opt.preCommit.exclude } : {}),
-      ...(shellcheckVersion ? { shellcheckVersion } : {}),
+      arbitrePins,
       ...(openapi ? { openapi } : {}),
       ...(options.opt?.mirror?.engine ? { mirrorEngine: options.opt.mirror.engine } : {}),
     });
@@ -430,28 +430,6 @@ export class BaseProject extends GitHubProject {
       });
     }
 
-    if (expandStacks(this.stack).includes(Stack.GITHUB_ACTIONS)) {
-      new TextFile(this, ".github/actionlint.yml", {
-        marker: false,
-        committed: true,
-        lines: [
-          `# ${BANNER}`,
-          "",
-          "# https://github.com/rhysd/actionlint/issues/682",
-          "self-hosted-runner:",
-          "  labels:",
-          `  - ${RUNNER}`,
-          "",
-          "# https://github.com/rhysd/actionlint/issues/711",
-          "paths:",
-          "  .github/workflows/**/*.{yaml,yml}:",
-          "    ignore:",
-          '    - reusable workflow call "\\$/.+" at "uses" is not following the format',
-          '    - specifying action "\\$/.+" in invalid format because ref is missing',
-        ],
-      });
-    }
-
     const customManagers = options.opt?.githubActions?.customManagers ?? [];
     if (customManagers.length > 0 && !expandStacks(this.stack).includes(Stack.GITHUB_ACTIONS)) {
       throw new Error("opt.githubActions requires Stack.GITHUB_ACTIONS");
@@ -492,15 +470,14 @@ export class BaseProject extends GitHubProject {
             },
           ]
         : []),
-      // the actionlint hook's go-shellcheck pin, which renovate's pre-commit manager doesn't bump
+      // the arbitre hook's pins. renovate's pre-commit manager is off by default
       ...(expandStacks(this.stack).includes(Stack.GITHUB_ACTIONS)
         ? [
             {
               customType: "regex",
               managerFilePatterns: ["/^\\.pre-commit-config\\.yaml$/"],
-              matchStrings: ["github\\.com/wasilibs/go-shellcheck/cmd/shellcheck@(?<currentValue>v[^\\s,\\]]+)"],
-              depNameTemplate: "github.com/wasilibs/go-shellcheck",
-              datasourceTemplate: "go",
+              matchStrings: ["\\b(?<depName>arbitre|shellcheck-py)==(?<currentValue>[^\\s,\\]]+)"],
+              datasourceTemplate: "pypi",
             },
           ]
         : []),
@@ -627,6 +604,9 @@ export class BaseProject extends GitHubProject {
     if (this.stack.includes(Stack.TYPESCRIPT)) {
       fs.writeFileSync(gitattributesPath, `# ${BANNER}\n* text=auto eol=lf\n`);
     }
+
+    // actionlint.yml has no projen marker, so projen's cleanup doesn't delete it. arbitre would read it as its own config
+    execFileSync("git", ["rm", "--quiet", "--force", "--ignore-unmatch", "--", ".github/actionlint.yml"], { cwd: this.outdir });
 
     const gitignorePath = path.join(this.outdir, ".gitignore");
     const ignores = [
