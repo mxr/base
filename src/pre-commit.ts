@@ -181,8 +181,7 @@ const STACK_REPOS: Partial<Record<Stack, PreCommitRepo[]>> = {
       hooks: [
         {
           id: "arbitre",
-          // the other profiles add security and policy rules. zizmor covers security
-          args: ["--profile=correctness", "--fix"],
+          args: ["--fix"],
           additionalDependencies: [`shellcheck-py==${SHELLCHECK_PY_VERSION}`],
         },
       ],

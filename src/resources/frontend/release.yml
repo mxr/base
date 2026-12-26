@@ -28,6 +28,7 @@ jobs:
 
   deploy:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     environment: production
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}

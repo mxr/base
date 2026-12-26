@@ -10,11 +10,16 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: main-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     name: main
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: write
     env:

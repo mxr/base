@@ -10,6 +10,7 @@ permissions: {}
 jobs:
   bump:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -18,6 +19,7 @@ jobs:
         persist-credentials: false
     - name: Check for new {{PACKAGE}} version
       id: check
+      shell: bash
       run: |
         current="$(grep -oP '^__version__ = "\K[^"]+' {{VERSION_FILE}})"
         latest="$({{LATEST}})"
