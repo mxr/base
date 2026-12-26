@@ -606,9 +606,6 @@ export class BaseProject extends GitHubProject {
       fs.writeFileSync(gitattributesPath, `# ${BANNER}\n* text=auto eol=lf\n`);
     }
 
-    // actionlint.yml has no projen marker, so projen's cleanup doesn't delete it. arbitre would read it as its own config
-    execFileSync("git", ["rm", "--quiet", "--force", "--ignore-unmatch", "--", ".github/actionlint.yml"], { cwd: this.outdir });
-
     const gitignorePath = path.join(this.outdir, ".gitignore");
     const ignores = [
       ...(this.stack.includes(Stack.RUST) ? ["/target/"] : []),
