@@ -28,6 +28,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: main-\${{ github.ref }}
+  cancel-in-progress: \${{ github.event_name == 'pull_request' }}
+
 jobs:`;
 
 const BATS_JOB = `  bats:
@@ -50,7 +54,8 @@ const BATS_JOB = `  bats:
         detik-install: false
         file-install: false
     - run: sudo apt-get update && sudo apt-get install -y "zsh=$ZSH_VERSION"
-    - run: git ls-files -z '*.bats' | xargs -0 bats`;
+    - run: git ls-files -z '*.bats' | xargs -0 bats
+      shell: bash`;
 
 function mirrorMainWorkflow({ command }: { readonly command: string }): string {
   const commandLines = command

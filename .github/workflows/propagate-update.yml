@@ -12,6 +12,11 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: propagate-update
+  cancel-in-progress: false
+  queue: max
+
 env:
   # renovate: datasource=pypi depName=pre-commit
   PRE_COMMIT_VERSION: 4.7.0
@@ -32,6 +37,7 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: read
       packages: write
@@ -55,6 +61,7 @@ jobs:
 
   list:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     outputs:
       repos: ${{ steps.list.outputs.repos }}
     steps:
@@ -85,6 +92,7 @@ jobs:
     needs: [list, publish]
     if: always() && needs.list.result == 'success' && (github.event_name != 'push' || needs.publish.result == 'success')
     runs-on: ubuntu-26.04
+    timeout-minutes: 20
     permissions:
       contents: read
     strategy:

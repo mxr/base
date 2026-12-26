@@ -68,6 +68,7 @@ ${real}
     needs: [changes, ${name}-real]
     if: always()
     runs-on: ${RUNNER}
+    timeout-minutes: 10
     steps:
     - env:
         ${outputEnv}: \${{ needs.changes.outputs.${output} }}
@@ -194,6 +195,7 @@ export function homeAssistantValidateWorkflow(): string[] {
 function workflow(name: string, output: string, files: readonly string[], jobs: readonly string[]): string[] {
   const changes = `  changes:
     runs-on: ${RUNNER}
+    timeout-minutes: 10
     outputs:
       ${output}: \${{ steps.filter.outputs.${output} }}
     steps:
@@ -215,6 +217,10 @@ on:
     branches: [main]
 
 permissions: {}
+
+concurrency:
+  group: ${name}-\${{ github.ref }}
+  cancel-in-progress: \${{ github.event_name == 'pull_request' }}
 
 jobs:
 ${[changes, ...jobs].join("\n")}`

@@ -4,9 +4,13 @@ on:
   workflow_dispatch: {}
   workflow_call: {}
 permissions: {}
+concurrency:
+  group: main-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   main:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
