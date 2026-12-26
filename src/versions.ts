@@ -39,7 +39,6 @@ export const MIRROR_MAKER_VERSION = "1.14.0";
 export const PRE_COMMIT_VERSION = "4.7.0";
 // renovate: datasource=pypi depName=pre-commit-uv
 export const PRE_COMMIT_UV_VERSION = "4.4.6";
-// Only new repos get this version: each repo's renovate bumps the arbitre hook's pin in its `.pre-commit-config.yaml`, and synth keeps it.
 // renovate: datasource=pypi depName=shellcheck-py
 export const SHELLCHECK_PY_VERSION = "0.12.0.1";
 // renovate: datasource=pypi depName=tox
