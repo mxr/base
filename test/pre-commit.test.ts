@@ -3,7 +3,7 @@ import { BANNER } from "../src/banner";
 import { buildPreCommitRepos, mergeRepos, newRepoUrls, readExistingRevs, renderPreCommitConfig } from "../src/pre-commit";
 import { PreCommitConfigFile } from "../src/pre-commit-config-file";
 import { MirrorEngine, Stack } from "../src/stack";
-import { STABLE_PYTHON } from "../src/versions";
+import { SHELLCHECK_PY_VERSION, STABLE_PYTHON } from "../src/versions";
 
 describe("readExistingRevs", () => {
   it("maps repo url to rev, skipping local and revless entries", () => {
@@ -121,7 +121,7 @@ describe("buildPreCommitRepos", () => {
     const repos = buildPreCommitRepos([Stack.RUST]);
     expect(repos.map((r) => r.repo)).toEqual(
       expect.arrayContaining([
-        "https://github.com/rhysd/actionlint",
+        "https://github.com/mxr/mirrors-arbitre",
         "https://github.com/tombi-toml/tombi-pre-commit",
         "https://github.com/zizmorcore/zizmor-pre-commit",
       ]),
@@ -159,13 +159,13 @@ describe("buildPreCommitRepos", () => {
   it("pulls in github-actions hooks for a mirror stack", () => {
     const repos = buildPreCommitRepos([Stack.MIRROR]);
     expect(repos.map((r) => r.repo)).toEqual(
-      expect.arrayContaining(["https://github.com/rhysd/actionlint", "https://github.com/zizmorcore/zizmor-pre-commit"]),
+      expect.arrayContaining(["https://github.com/mxr/mirrors-arbitre", "https://github.com/zizmorcore/zizmor-pre-commit"]),
     );
   });
 
   it("pulls in github-actions hooks and gitignore-tidy for a typescript stack", () => {
     const repos = buildPreCommitRepos([Stack.TYPESCRIPT]).map((r) => r.repo);
-    expect(repos).toContain("https://github.com/rhysd/actionlint");
+    expect(repos).toContain("https://github.com/mxr/mirrors-arbitre");
     expect(repos).toContain("https://github.com/lorenzwalthert/gitignore-tidy");
   });
 
@@ -228,8 +228,7 @@ describe("renderPreCommitConfig", () => {
   it("inlines short scalar lists but not long or non-scalar ones", () => {
     const yaml = renderPreCommitConfig([Stack.PYTHON, Stack.GITHUB_ACTIONS]);
     expect(yaml).toContain("args: [--fix]");
-    // actionlint's additional_dependencies is one long URL, which still fits inline
-    expect(yaml).toContain("additional_dependencies: [github.com/wasilibs/go-shellcheck/cmd/shellcheck@v0.11.1]");
+    expect(yaml).toContain(`additional_dependencies: [shellcheck-py==${SHELLCHECK_PY_VERSION}]`);
     // sync-typing-deps seeds ty and mypy deps downstream, so base renders no block additional_dependencies
     expect(yaml).not.toContain("additional_dependencies:\n");
   });

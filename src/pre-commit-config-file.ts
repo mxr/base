@@ -37,7 +37,7 @@ export interface PreCommitConfigFileOptions extends FileBaseOptions {
   readonly exclude?: string[];
 
   /**
-   * The actionlint hook's go-shellcheck version in the downstream repo's
+   * The arbitre hook's shellcheck-py version in the downstream repo's
    * current `.pre-commit-config.yaml`. A re-synth keeps it instead of
    * resetting it to the default.
    */

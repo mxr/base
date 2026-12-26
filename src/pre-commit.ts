@@ -1,13 +1,11 @@
 import { Document, isMap, isScalar, isSeq, parseDocument, Scalar, visit } from "yaml";
 import { MirrorEngine, Stack } from "./stack";
-import { SHELLCHECK_VERSION, STABLE_PYTHON } from "./versions";
+import { SHELLCHECK_PY_VERSION, STABLE_PYTHON } from "./versions";
 import type { OpenapiOptions } from "./base-project";
 
 const INLINE_LIST_MAX_WIDTH = 60;
 
-const SHELLCHECK_MODULE = "github.com/wasilibs/go-shellcheck/cmd/shellcheck";
-// only a v-prefixed pin, which renovate can bump. Anything else, such as `latest`, resets to the default
-const SHELLCHECK_PIN_RE = /github\.com\/wasilibs\/go-shellcheck\/cmd\/shellcheck@(v[^\s,\]]+)/;
+const SHELLCHECK_PIN_RE = /shellcheck-py==([^\s,\]]+)/;
 
 /**
  * Field names are camelCase here and render as snake_case keys in
@@ -179,11 +177,13 @@ const STACK_REPOS: Partial<Record<Stack, PreCommitRepo[]>> = {
       hooks: [{ id: "zizmor", args: ["--no-progress", "--fix"] }],
     },
     {
-      repo: "https://github.com/rhysd/actionlint",
+      repo: "https://github.com/mxr/mirrors-arbitre",
       hooks: [
         {
-          id: "actionlint",
-          additionalDependencies: [`${SHELLCHECK_MODULE}@${SHELLCHECK_VERSION}`],
+          id: "arbitre",
+          // the other profiles add security and policy rules. zizmor covers security
+          args: ["--profile=correctness", "--fix"],
+          additionalDependencies: [`shellcheck-py==${SHELLCHECK_PY_VERSION}`],
         },
       ],
     },
@@ -286,7 +286,7 @@ export function readExistingRevs(configYaml: string): Map<string, ExistingRev> {
 }
 
 /**
- * The actionlint hook's go-shellcheck pin from a downstream repo's current
+ * The arbitre hook's shellcheck-py pin from a downstream repo's current
  * `.pre-commit-config.yaml`. The repo's renovate bumps it, so a re-synth keeps it.
  */
 export function readExistingShellcheckVersion(configYaml: string): string | undefined {
@@ -446,5 +446,5 @@ export function renderPreCommitConfig(
   return doc
     .toString({ indentSeq: false, lineWidth: 0, flowCollectionPadding: false })
     .replace(/^(\s*rev: \S+) # /gm, "$1  # ")
-    .replace(SHELLCHECK_PIN_RE, (pin) => (shellcheckVersion ? `${SHELLCHECK_MODULE}@${shellcheckVersion}` : pin));
+    .replace(SHELLCHECK_PIN_RE, (pin) => (shellcheckVersion ? `shellcheck-py==${shellcheckVersion}` : pin));
 }

@@ -26,7 +26,7 @@ import {
   VERCEL_VERSION,
   ZSH_VERSION,
 } from "./versions";
-import { applyExistingActionRefs, RUNNER, readExistingActionRefs } from "./workflow-actions";
+import { applyExistingActionRefs, readExistingActionRefs } from "./workflow-actions";
 import type { GitHubProjectOptions } from "projen/lib/github";
 import type { ManagedTable } from "./pyproject";
 import type { MirrorRegistry } from "./stack";
@@ -430,28 +430,6 @@ export class BaseProject extends GitHubProject {
       });
     }
 
-    if (expandStacks(this.stack).includes(Stack.GITHUB_ACTIONS)) {
-      new TextFile(this, ".github/actionlint.yml", {
-        marker: false,
-        committed: true,
-        lines: [
-          `# ${BANNER}`,
-          "",
-          "# https://github.com/rhysd/actionlint/issues/682",
-          "self-hosted-runner:",
-          "  labels:",
-          `  - ${RUNNER}`,
-          "",
-          "# https://github.com/rhysd/actionlint/issues/711",
-          "paths:",
-          "  .github/workflows/**/*.{yaml,yml}:",
-          "    ignore:",
-          '    - reusable workflow call "\\$/.+" at "uses" is not following the format',
-          '    - specifying action "\\$/.+" in invalid format because ref is missing',
-        ],
-      });
-    }
-
     const customManagers = options.opt?.githubActions?.customManagers ?? [];
     if (customManagers.length > 0 && !expandStacks(this.stack).includes(Stack.GITHUB_ACTIONS)) {
       throw new Error("opt.githubActions requires Stack.GITHUB_ACTIONS");
@@ -492,15 +470,15 @@ export class BaseProject extends GitHubProject {
             },
           ]
         : []),
-      // the actionlint hook's go-shellcheck pin, which renovate's pre-commit manager doesn't bump
+      // the arbitre hook's shellcheck-py pin, which renovate's pre-commit manager doesn't bump
       ...(expandStacks(this.stack).includes(Stack.GITHUB_ACTIONS)
         ? [
             {
               customType: "regex",
               managerFilePatterns: ["/^\\.pre-commit-config\\.yaml$/"],
-              matchStrings: ["github\\.com/wasilibs/go-shellcheck/cmd/shellcheck@(?<currentValue>v[^\\s,\\]]+)"],
-              depNameTemplate: "github.com/wasilibs/go-shellcheck",
-              datasourceTemplate: "go",
+              matchStrings: ["shellcheck-py==(?<currentValue>[^\\s,\\]]+)"],
+              depNameTemplate: "shellcheck-py",
+              datasourceTemplate: "pypi",
             },
           ]
         : []),
@@ -627,6 +605,9 @@ export class BaseProject extends GitHubProject {
     if (this.stack.includes(Stack.TYPESCRIPT)) {
       fs.writeFileSync(gitattributesPath, `# ${BANNER}\n* text=auto eol=lf\n`);
     }
+
+    // actionlint.yml has no projen marker, so projen's cleanup doesn't delete it. arbitre would read it as its own config
+    execFileSync("git", ["rm", "--quiet", "--force", "--ignore-unmatch", "--", ".github/actionlint.yml"], { cwd: this.outdir });
 
     const gitignorePath = path.join(this.outdir, ".gitignore");
     const ignores = [

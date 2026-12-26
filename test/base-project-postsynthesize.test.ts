@@ -71,6 +71,26 @@ describe("BaseProject.postSynthesize with a mocked git/pre-commit binary", () =>
     }
   });
 
+  it("deletes the old .github/actionlint.yml", () => {
+    const dir = outdir();
+    realChildProcess.execFileSync("git", ["init", "-q"], { cwd: dir });
+    fs.mkdirSync(path.join(dir, ".github"));
+    fs.writeFileSync(path.join(dir, ".github/actionlint.yml"), "{}\n");
+    realChildProcess.execFileSync("git", ["add", ".github/actionlint.yml"], { cwd: dir });
+    const project = new BaseProject({ name: "test", stack: [Stack.GITHUB_ACTIONS], outdir: dir });
+
+    execFileSyncMock.mockImplementation((cmd, args) => {
+      if (cmd === "git") {
+        return realChildProcess.execFileSync(cmd, args as string[], { cwd: dir });
+      }
+      return "";
+    });
+
+    project.synth();
+
+    expect(fs.existsSync(path.join(dir, ".github/actionlint.yml"))).toBe(false);
+  });
+
   it("reruns pre-commit when the first run fails, e.g. from formatter fixes", () => {
     const dir = outdir();
     realChildProcess.execFileSync("git", ["init", "-q"], { cwd: dir });
