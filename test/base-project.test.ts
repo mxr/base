@@ -425,20 +425,23 @@ describe("BaseProject github-actions stack", () => {
   });
 
   it.each([
-    { name: "shell only", stack: [Stack.SHELL], otherJob: undefined },
-    { name: "shell and typescript", stack: [Stack.SHELL, Stack.TYPESCRIPT], otherJob: "    - name: Package\n" },
-    { name: "shell and rust", stack: [Stack.SHELL, Stack.RUST], otherJob: "  test-real:\n" },
-  ])("adds a bats job to main.yml: $name", ({ stack, otherJob }) => {
+    { name: "shell only", stack: [Stack.SHELL], expected: ["bats"] },
+    { name: "shell and typescript", stack: [Stack.SHELL, Stack.TYPESCRIPT], expected: ["main", "bats"] },
+    {
+      name: "shell and rust",
+      stack: [Stack.SHELL, Stack.RUST],
+      expected: ["changes", "lint-real", "test-real", "main", "bats"],
+    },
+  ])("adds a bats job to main.yml: $name", ({ stack, expected }) => {
     const main = Testing.synth(new BaseProject({ name: "test", stack }))[".github/workflows/main.yml"];
     expect(main).toContain("\n  bats:\n    runs-on: ubuntu-26.04\n");
     expect(main).toContain("    - run: git ls-files -z '*.bats' | xargs -0 bats");
     expect(main).toContain(
       "        bats-version: ${{ env.BATS_VERSION }}\n        support-install: false\n        assert-install: false\n        detik-install: false\n        file-install: false\n",
     );
-    if (otherJob) {
-      expect(main).toContain(otherJob);
-    }
-    expect(parse(main).jobs.bats.steps).toHaveLength(4);
+    const { jobs } = parse(main);
+    expect(Object.keys(jobs)).toEqual(expected);
+    expect(jobs.bats.steps).toHaveLength(4);
   });
 
   it.each([
