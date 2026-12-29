@@ -481,9 +481,14 @@ describe("BaseProject.postSynthesize with a mocked git/pre-commit binary", () =>
   });
 
   it.each([
-    { name: "locks and stages uv.lock for a console script", consoleScript: true, locked: true },
-    { name: "does not lock without a console script", consoleScript: false, locked: false },
-  ])("$name", ({ consoleScript, locked }) => {
+    {
+      name: "locks and stages uv.lock for a console script",
+      consoleScript: true,
+      locked: true,
+      expected: (cwd: string) => [["uv", ["lock"], { cwd, stdio: "inherit" }]],
+    },
+    { name: "does not lock without a console script", consoleScript: false, locked: false, expected: () => [] },
+  ])("$name", ({ consoleScript, locked, expected }) => {
     const dir = outdir();
     realChildProcess.execFileSync("git", ["init", "-q"], { cwd: dir });
     fs.writeFileSync(path.join(dir, "pyproject.toml"), '[project]\nname = "x"\n');
@@ -507,7 +512,7 @@ describe("BaseProject.postSynthesize with a mocked git/pre-commit binary", () =>
     project.synth();
 
     const uvLockCalls = execFileSyncMock.mock.calls.filter(([cmd, args]) => cmd === "uv" && (args as string[])[0] === "lock");
-    expect(uvLockCalls).toEqual(locked ? [["uv", ["lock"], { cwd: dir, stdio: "inherit" }]] : []);
+    expect(uvLockCalls).toEqual(expected(dir));
     const staged = realChildProcess.execFileSync("git", ["diff", "--cached", "--name-only"], { cwd: dir, encoding: "utf-8" });
     expect(staged.split("\n").includes("uv.lock")).toBe(locked);
   });
