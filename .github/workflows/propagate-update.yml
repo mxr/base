@@ -21,9 +21,9 @@ env:
   # renovate: datasource=pypi depName=pre-commit
   PRE_COMMIT_VERSION: 4.7.0
   # renovate: datasource=pypi depName=pre-commit-uv
-  PRE_COMMIT_UV_VERSION: 4.4.6
+  PRE_COMMIT_UV_VERSION: 4.4.7
   # renovate: datasource=pypi depName=uv
-  UV_VERSION: 0.13.15
+  UV_VERSION: 0.14.0
   # renovate: datasource=github-releases depName=suzuki-shunsuke/pinact
   PINACT_VERSION: v5.0.2
 
@@ -65,7 +65,7 @@ jobs:
     outputs:
       repos: ${{ steps.list.outputs.repos }}
     steps:
-    - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+    - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
       id: app-token
       with:
         client-id: ${{ secrets.APP_ID }}
@@ -111,7 +111,7 @@ jobs:
       with:
         version: ${{ env.UV_VERSION }}
         enable-cache: false
-    - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+    - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
       id: app-token
       with:
         client-id: ${{ secrets.APP_ID }}
