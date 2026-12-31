@@ -156,6 +156,7 @@ describe("managedPyproject", () => {
       "tool.tox.env_run_base",
       "tool.ty.rules",
     ]);
+    expect(pyproject.tables.find(({ name }) => name === "tool.mypy")?.lines).toContain('enable_error_code = ["ignore-without-code"]');
     expect(pyproject.tables).toContainEqual({ name: "tool.ruff", lines: ['target-version = "py311"'] });
     expect(pyproject.tables).toContainEqual({ name: "tool.tox", lines: ['env_list = ["py", "pre-commit"]'] });
     expect(pyproject.prependedKeys).toEqual({ "tool.pytest.ini_options": { filterwarnings: ["error"] } });
