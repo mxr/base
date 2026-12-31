@@ -311,6 +311,7 @@ export function managedPyproject(options: ManagedPyprojectOptions): ManagedPypro
       disallow_any_generics: true,
       disallow_incomplete_defs: true,
       disallow_untyped_defs: true,
+      enable_error_code: ["ignore-without-code"],
       warn_redundant_casts: true,
       warn_unused_ignores: true,
     }),
