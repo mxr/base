@@ -81,7 +81,7 @@ Some stacks imply others. For example, `python` also turns on `toml`, `github-ac
 | `rust`           | `toml`, `github-actions`, `gitignore` | cargo fmt and clippy hooks, CI workflow, crates.io release workflow                                 |
 | `shell`          | `github-actions`                      | shfmt and shellcheck hooks, a `bats` job in `main.yml` that runs every tracked `*.bats` file        |
 | `sql`            | `toml`                                | sqlfluff hooks and config                                                                           |
-| `toml`           |                                       | tombi hook                                                                                          |
+| `toml`           |                                       | tombi hooks                                                                                         |
 | `typescript`     | `github-actions`, `gitignore`         | `.biome.jsonc`, `.gitignore`, `.gitattributes`, and a build and test `main.yml` for a jsii library  |
 
 Every repo also gets the default hooks (pre-commit-hooks, pretty-format-yaml, and biome) and `.github/renovate.jsonc`.

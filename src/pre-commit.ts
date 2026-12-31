@@ -112,7 +112,10 @@ const STACK_REPOS: Partial<Record<Stack, PreCommitRepo[]>> = {
   [Stack.TOML]: [
     {
       repo: "https://github.com/tombi-toml/tombi-pre-commit",
-      hooks: [{ id: "tombi-format", args: ["--offline", "--quiet"] }],
+      hooks: [
+        { id: "tombi-format", args: ["--offline", "--quiet"] },
+        { id: "tombi-lint", args: ["--offline", "--quiet"] },
+      ],
     },
   ],
   [Stack.SQL]: [
