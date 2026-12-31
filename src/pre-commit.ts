@@ -17,6 +17,7 @@ export interface PreCommitHook {
   readonly args?: string[];
   readonly exclude?: string;
   readonly types?: string[];
+  readonly typesOr?: string[];
   readonly excludeTypes?: string[];
   readonly additionalDependencies?: string[];
   readonly name?: string;
@@ -78,7 +79,7 @@ const STACK_REPOS: Partial<Record<Stack, PreCommitRepo[]>> = {
   [Stack.PYTHON]: [
     {
       repo: "https://github.com/astral-sh/ruff-pre-commit",
-      hooks: [{ id: "ruff-check", args: ["--fix"] }, { id: "ruff-format" }],
+      hooks: [{ id: "ruff-check", args: ["--fix"], typesOr: ["python", "pyi", "jupyter", "pyproject"] }, { id: "ruff-format" }],
     },
     {
       repo: "https://github.com/eirikurt/sdsort",

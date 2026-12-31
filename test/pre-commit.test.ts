@@ -252,6 +252,12 @@ describe("renderPreCommitConfig", () => {
     expect(renderPreCommitConfig([])).toMatch(/\n$/);
   });
 
+  it("runs ruff-check on pyproject.toml", () => {
+    expect(renderPreCommitConfig([Stack.PYTHON])).toContain(
+      "  - id: ruff-check\n    args: [--fix]\n    types_or: [python, pyi, jupyter, pyproject]\n",
+    );
+  });
+
   it("renders long scalar lists as an indentless block sequence", () => {
     const yaml = renderPreCommitConfig([Stack.RUST]);
     expect(yaml).toContain("    args:\n    - --all-targets\n    - --locked");
