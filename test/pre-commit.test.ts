@@ -115,7 +115,7 @@ describe("buildPreCommitRepos", () => {
   ])("pulls in toml hooks for a $name stack", ({ stack }) => {
     const repos = buildPreCommitRepos([stack]);
     const tombi = repos.find((r) => r.repo === "https://github.com/tombi-toml/tombi-pre-commit");
-    expect(tombi?.hooks.map((h) => h.id)).toEqual(["tombi-format"]);
+    expect(tombi?.hooks.map((h) => h.id)).toEqual(["tombi-format", "tombi-lint"]);
   });
 
   it("pulls in toml and github-actions hooks for a rust stack", () => {
@@ -128,7 +128,7 @@ describe("buildPreCommitRepos", () => {
       ]),
     );
     const tombi = repos.find((r) => r.repo === "https://github.com/tombi-toml/tombi-pre-commit");
-    expect(tombi?.hooks.map((h) => h.id)).toEqual(["tombi-format"]);
+    expect(tombi?.hooks.map((h) => h.id)).toEqual(["tombi-format", "tombi-lint"]);
   });
 
   it.each([
