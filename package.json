@@ -20,11 +20,11 @@
     "constructs": "10.8.1",
     "jest": "^30.4.2",
     "jest-junit": "^17",
-    "jsii": "~6.0.0",
+    "jsii": "~7.1.0",
     "jsii-diff": "^1.139.0",
     "jsii-pacmak": "^1.139.0",
-    "jsii-rosetta": "~6.0.0",
-    "projen": "0.105.35",
+    "jsii-rosetta": "~7.1.0",
+    "projen": "0.105.45",
     "ts-jest": "^29.4.12",
     "typescript": "^6.0.3"
   },
@@ -35,7 +35,7 @@
     }
   },
   "engines": {
-    "node": "26.15.0"
+    "node": "26.15.1"
   },
   "jest": {
     "clearMocks": true,
@@ -103,7 +103,7 @@
   },
   "peerDependencies": {
     "constructs": "^10.8.1",
-    "projen": "^0.105.35"
+    "projen": "^0.105.45"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com/"

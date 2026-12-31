@@ -27,7 +27,7 @@ export const LATEST_PYTHON = "3.15";
 
 // Vercel is pinned here instead of as a downstream devDependency, which Vercel ignores and warns about during builds.
 // renovate: datasource=npm depName=vercel
-export const VERCEL_VERSION = "69.1.0";
+export const VERCEL_VERSION = "69.10.0";
 
 // pypi
 
@@ -38,15 +38,15 @@ export const MIRROR_MAKER_VERSION = "1.14.0";
 // renovate: datasource=pypi depName=pre-commit
 export const PRE_COMMIT_VERSION = "4.7.0";
 // renovate: datasource=pypi depName=pre-commit-uv
-export const PRE_COMMIT_UV_VERSION = "4.4.6";
+export const PRE_COMMIT_UV_VERSION = "4.4.7";
 // renovate: datasource=pypi depName=shellcheck-py
 export const SHELLCHECK_PY_VERSION = "0.12.0.1";
 // renovate: datasource=pypi depName=tox
-export const TOX_VERSION = "4.69.0";
+export const TOX_VERSION = "4.71.1";
 // renovate: datasource=pypi depName=tox-uv
-export const TOX_UV_VERSION = "1.39.2";
+export const TOX_UV_VERSION = "1.40.1";
 // renovate: datasource=pypi depName=uv
-export const UV_VERSION = "0.13.15";
+export const UV_VERSION = "0.14.0";
 
 // python-version
 
@@ -59,4 +59,4 @@ export const STABLE_PYTHON = "3.15";
 // rust-version
 
 // renovate: datasource=rust-version depName=rust
-export const RUST_TOOLCHAIN = "1.100.1";
+export const RUST_TOOLCHAIN = "1.101.0";
