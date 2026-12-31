@@ -99,7 +99,7 @@
   "name": "@mxr/base",
   "overrides": {
     "babel-plugin-istanbul": "$babel-plugin-istanbul",
-    "glob": "^15.0.0"
+    "glob": ">=15.0.14"
   },
   "peerDependencies": {
     "constructs": "^10.8.1",
