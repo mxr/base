@@ -76,7 +76,7 @@ describe("BaseProject", () => {
     const snapshot = Testing.synth(project);
     expect(snapshot[".github/renovate.jsonc"]).toMatchObject({
       commitMessagePrefix: "[renovate]",
-      lockFileMaintenance: { commitMessageAction: "lockfile maintenance", enabled: true, schedule: ["* 22-23 * * 1"] },
+      lockFileMaintenance: { commitMessageAction: "lockfile maintenance", enabled: true, schedule: ["* 22-23 * * 1", "* 0-5 * * 2"] },
       osvVulnerabilityAlerts: true,
       vulnerabilityAlerts: { groupName: "security" },
     });

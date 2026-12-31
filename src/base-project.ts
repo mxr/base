@@ -517,7 +517,7 @@ export class BaseProject extends GitHubProject {
       ],
       groupSingleUpdates: true,
       // vulnerabilityAlerts only fixes direct deps, so periodically re-resolve the whole lockfile to pick up transitive fixes
-      lockFileMaintenance: { commitMessageAction: "lockfile maintenance", enabled: true, schedule: ["* 22-23 * * 1"] },
+      lockFileMaintenance: { commitMessageAction: "lockfile maintenance", enabled: true, schedule: ["* 22-23 * * 1", "* 0-5 * * 2"] },
       minimumReleaseAge: "7 days",
       // GitHub's Dependabot alerts feed Renovate via vulnerabilityAlerts (on by default); OSV covers advisories GitHub lacks
       osvVulnerabilityAlerts: true,
