@@ -151,6 +151,7 @@ describe("managedPyproject", () => {
       "tool.ruff",
       "tool.ruff.lint",
       "tool.ruff.lint.isort",
+      "tool.sdsort",
       "tool.tox",
       "tool.tox.env.pre-commit",
       "tool.tox.env_run_base",
@@ -158,6 +159,7 @@ describe("managedPyproject", () => {
     ]);
     expect(pyproject.tables.find(({ name }) => name === "tool.mypy")?.lines).toContain('enable_error_code = ["ignore-without-code"]');
     expect(pyproject.tables).toContainEqual({ name: "tool.ruff", lines: ['target-version = "py311"'] });
+    expect(pyproject.tables).toContainEqual({ name: "tool.sdsort", lines: ['method-order = ["visibility", "call", "name"]'] });
     expect(pyproject.tables).toContainEqual({ name: "tool.tox", lines: ['env_list = ["py", "pre-commit"]'] });
     expect(pyproject.prependedKeys).toEqual({ "tool.pytest.ini_options": { filterwarnings: ["error"] } });
     expect(pyproject.tables).toContainEqual({

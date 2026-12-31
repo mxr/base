@@ -356,6 +356,7 @@ export function managedPyproject(options: ManagedPyprojectOptions): ManagedPypro
       // 3.14 evaluates annotations lazily (PEP 649), so the import is only needed below it
       ...(Number(options.minVersion.split(".")[1]) < 14 ? { "required-imports": ["from __future__ import annotations"] } : {}),
     }),
+    table("tool.sdsort", { "method-order": ["visibility", "call", "name"] }),
     ...(isWheel ? [table("tool.setuptools.packages", { find: {} })] : []),
     // env_list is for a bare local `tox`. CI passes `-e` for each matrix entry (pypy, windows, each version)
     ...(ci

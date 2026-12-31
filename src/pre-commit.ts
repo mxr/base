@@ -81,6 +81,10 @@ const STACK_REPOS: Partial<Record<Stack, PreCommitRepo[]>> = {
       hooks: [{ id: "ruff-check", args: ["--fix"] }, { id: "ruff-format" }],
     },
     {
+      repo: "https://github.com/eirikurt/sdsort",
+      hooks: [{ id: "sdsort" }],
+    },
+    {
       repo: "https://github.com/pre-commit/mirrors-mypy",
       hooks: [{ id: "mypy" }],
     },
